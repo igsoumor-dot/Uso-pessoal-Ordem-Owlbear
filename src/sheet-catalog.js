@@ -63,13 +63,26 @@ export function enrichCatalog(catalog){
 export function hydrateDescriptions(c,catalog){
  for(const a of [...c.abilities,...c.items,...c.actions]){
   const x=catalog.find(x=>a.catalogId?x.id===a.catalogId:x.name===a.name&&['Classe','Origem'].includes(a.kind));
-  const n=notes[a.name]||x;if(a.kind==='Trilha')continue;
+  const n=notes[a.name]||x;if(a.kind==='Trilha')continue;if(a.kind==='Poder'&&!a.powerGroup)a.powerGroup=powerGroupOf(a,catalog);
   if(n?.detail&&(!a.detail||/^(Consulte|Ritual de [1-4]º círculo; consulte|Dados de conjuração indexados|Efeito conforme|Poder de .*consulte)/i.test(a.detail)))a.detail=n.detail;
   if(x?.affinityDetail&&!a.affinityDetail)a.affinityDetail=x.affinityDetail;
  }
 }
-export function catalogMatches(x,group){return group==='rituals'?x.kind==='Ritual':group==='items'?x.kind==='Item':group==='actions'?x.kind==='Ação':x.kind==='Poder'||x.kind==='Trilha';}
-export function recordFromCatalog(x){return {id:uid(),catalogId:x.id,name:x.name,kind:x.kind==='Item'?(x.category||'Item'):x.kind,source:x.source||'',detail:x.detail||'',cost:x.cost||0,formula:x.formula||'',element:x.element||'',dtElement:x.dtElement||'',dtBonus:x.dtBonus||0,circle:x.circle||0,effects:normalizeModifiers(x.effects),ritualMeta:x.ritualMeta||{},variants:x.variants||[],affinityDetail:x.affinityDetail||'',verified:x.verified===true,indexedCost:x.indexedCost===true,active:true,equipped:false};}
+export const powerGroups=['class','general','paranormal'];
+export function powerGroupOf(x,catalog=[]){
+ if(!x||x.kind==='Ritual'||x.kind==='Item'||x.kind==='Ação')return '';
+ if(['Trilha','Classe','Origem'].includes(x.kind))return 'class';
+ if(x.powerGroup&&powerGroups.includes(x.powerGroup))return x.powerGroup;
+ const ref=catalog.find(v=>v.id===x.catalogId)||catalog.find(v=>v.name===x.name&&v.kind==='Poder');
+ const p=ref||x;
+ if(p.kind!=='Poder'&&x.kind!=='Poder')return 'class';
+ if(p.element||p.requirements?.elementCount||['Sangue','Morte','Energia','Conhecimento','Medo','Variável'].includes(x.element)&&x.name!=='Especialista em Elemento'&&x.name!=='Mestre em Elemento')return 'paranormal';
+ if(p.requirements?.className||['Treinamento em Perícia','Transcender'].includes(x.name))return 'class';
+ return 'general';
+}
+export const alphaByName=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{sensitivity:'base'});
+export function catalogMatches(x,group){if(powerGroups.includes(group))return ['Poder','Trilha'].includes(x.kind)&&powerGroupOf(x)===group;return group==='rituals'?x.kind==='Ritual':group==='items'?x.kind==='Item':group==='actions'?x.kind==='Ação':x.kind==='Poder'||x.kind==='Trilha';}
+export function recordFromCatalog(x){return {id:uid(),catalogId:x.id,powerGroup:powerGroupOf(x),name:x.name,kind:x.kind==='Item'?(x.category||'Item'):x.kind,source:x.source||'',detail:x.detail||'',cost:x.cost||0,formula:x.formula||'',element:x.element||'',dtElement:x.dtElement||'',dtBonus:x.dtBonus||0,circle:x.circle||0,effects:normalizeModifiers(x.effects),ritualMeta:x.ritualMeta||{},variants:x.variants||[],affinityDetail:x.affinityDetail||'',verified:x.verified===true,indexedCost:x.indexedCost===true,active:true,equipped:false};}
 export function insertCatalogRecord(c,x){
  const issues=requirementsFor(c,x);if(issues.length)throw Error(issues.join('; '));
  if(x.kind==='Trilha'&&x.requirements?.className===c.className){if(c.path&&c.path!==x.name)throw Error('Altere a trilha na aba Evolução antes de escolher outra.');c.path=x.name;refreshDerived(c);return c.abilities.find(a=>a.slot==='t2')||x;}
