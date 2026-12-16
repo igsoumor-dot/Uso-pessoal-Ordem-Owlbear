@@ -34,7 +34,7 @@ function normalize(raw){const r=obj(raw), a=obj(r.attributes), resources=obj(r.r
 for(const k of Object.keys(ATTR))out.attributes[k]=num(a[k]??1,0,30);
 for(const k of ['PV','PE','SAN','PD']){const v=obj(resources[k]);out.resources[k]={current:num(v.current,0,99999),max:num(v.max,0,99999)};}
 for(const [k] of SKILLS){const v=obj(skills[k]);out.skills[k]={training:[0,5,10,15].includes(Number(v.training))?Number(v.training):0,bonus:num(v.bonus),dice:num(v.dice,-30,30)};}
-for(const k of ['items','abilities','actions'])out[k]=(Array.isArray(r[k])?r[k]:[]).slice(0,200).map(v=>({id:/^[\w-]{1,80}$/.test(v?.id||'')?v.id:uid(),name:str(v?.name),detail:str(v?.detail,4000),source:str(v?.source),cost:k==='items'?Math.max(0,Math.min(999,Number(v?.cost)||0)):num(v?.cost,0,999),kind:str(v?.kind,80),formula:str(v?.formula,80),slot:str(v?.slot,20),catalogId:str(v?.catalogId,100),element:str(v?.element,30),circle:num(v?.circle,0,4),effects:normalizeModifiers(v?.effects),ritualMeta:normalizeRitualMeta(v?.ritualMeta),variants:normalizeVariants(v?.variants),affinityDetail:str(v?.affinityDetail,4000),verified:v?.verified===true,active:v?.active!==false,equipped:v?.equipped===true}));return out;}
+for(const k of ['items','abilities','actions'])out[k]=(Array.isArray(r[k])?r[k]:[]).slice(0,200).map(v=>({id:/^[\w-]{1,80}$/.test(v?.id||'')?v.id:uid(),name:str(v?.name),detail:str(v?.detail,4000),source:str(v?.source),cost:k==='items'?Math.max(0,Math.min(999,Number(v?.cost)||0)):num(v?.cost,0,999),kind:str(v?.kind,80),formula:str(v?.formula,80),slot:str(v?.slot,20),catalogId:str(v?.catalogId,100),element:str(v?.element,30),circle:num(v?.circle,0,4),effects:normalizeModifiers(v?.effects),ritualMeta:normalizeRitualMeta(v?.ritualMeta),variants:normalizeVariants(v?.variants),affinityDetail:str(v?.affinityDetail,4000),verified:v?.verified===true,indexedCost:v?.indexedCost===true,active:v?.active!==false,equipped:v?.equipped===true}));return out;}
 const defense=c=>10+c.attributes.AGI+c.defEquip+c.defOther;
 function checkRoll(attribute,training=0,bonus=0,extra=0,dt=null,random=()=>Math.random()) {const base=num(attribute,0,30), adjustment=num(extra,-30,30), effective=base+adjustment;const count=effective>0?effective:Math.max(2,base+Math.abs(adjustment));const dice=Array.from({length:count},()=>1+Math.floor(random()*20));const chosen=effective>0?Math.max(...dice):Math.min(...dice);const modifier=num(training)+num(bonus);return {dice,chosen,modifier,total:chosen+modifier,lowest:effective<=0,success:dt===null?null:chosen===20||chosen+modifier>=dt,automatic:chosen===20};}
 function formulaRoll(expression,random=()=>Math.random()){const s=String(expression).replace(/\s+/g,'').toLowerCase();if(!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(s)||s.length>80)throw Error('Use uma expressão como 2d6+3 ou 1d20.');const terms=s.match(/[+-]?(?:\d*d\d+|\d+)/g);let total=0,parts=[],count=0;for(const t of terms){const sign=t.startsWith('-')?-1:1,b=t.replace(/^[+-]/,'');if(b.includes('d')){const [n,f]=b.split('d');const qty=Number(n||1),faces=Number(f);count+=qty;if(qty<1||count>100||faces<2||faces>1000)throw Error('Limite: 100 dados, de 2 a 1000 faces.');const dice=Array.from({length:qty},()=>1+Math.floor(random()*faces));total+=sign*dice.reduce((a,b)=>a+b,0);parts.push(`${sign<0?'−':'+'}${qty}d${faces} [${dice.join(', ')}]`);}else{const v=Number(b);if(v>99999)throw Error('Modificador muito alto.');total+=sign*v;parts.push(`${sign<0?'−':'+'}${v}`);}}return {total,detail:parts.join(' ')};}
@@ -118,7 +118,7 @@ function syncEndpoint(url){const u=new URL(url);if(u.protocol!=='https:'&&!(u.pr
 async function syncRequest(url,token,method='GET',payload,fetcher=fetch){if(!token||token.length<32)throw Error('Informe um token de pelo menos 32 caracteres.');const response=await fetcher(syncEndpoint(url),{method,headers:{Authorization:'Bearer '+token,...(method==='PUT'?{'Content-Type':'application/json'}:{})},...(method==='PUT'?{body:JSON.stringify(payload)}:{}),cache:'no-store',redirect:'error'});if(response.status===409)throw Error('Conflito: arquivo remoto mudou. Consulte a versão remota antes de enviar novamente.');if(!response.ok)throw Error('Servidor retornou HTTP '+response.status);const d=await response.json();if(!Number.isSafeInteger(d.revision)||d.revision<0||!Array.isArray(d.characters))throw Error('Resposta inválida.');const characters=parseBackup(JSON.stringify(d));if(new Set(characters.map(c=>c.id)).size!==characters.length)throw Error('IDs duplicados no servidor.');return {revision:d.revision,characters};}
 
 const ELEMENTS=['Sangue','Morte','Conhecimento','Energia'];
-const has=(c,n)=>c.abilities.some(a=>a.name===n);
+const has=(c,n)=>c.abilities.some(a=>a.name===n&&a.active!==false);
 const experience=c=>c.progression==='separate'?c.level:levelForNex(c.nex);
 const POWER_LEVELS=[3,6,9,12,15,18];
 const PATH_LEVELS=[2,8,13,20];
@@ -133,7 +133,7 @@ function trainingBudget(c){const n={Combatente:2,Especialista:5,Ocultista:3}[c.c
 function audit(c){const l=experience(c),missing=[],warnings=[];for(const s of slots(c)){if(['power','path','versatility'].includes(s.type)&&!c.abilities.some(a=>a.slot===s.key)&&!c.evolution.done.includes(s.key))missing.push(s.label+' · nível '+s.level);if(['training','attribute'].includes(s.type)&&!c.evolution.done.includes(s.key))missing.push(s.label+' · nível '+s.level);}for(const a of c.abilities){if(a.slot&&!slots(c).some(s=>s.key===a.slot))warnings.push('Fora da progressão atual: '+a.name);}if(l<7&&Object.values(c.skills).some(s=>s.training>5))warnings.push('Há perícias acima de treinado antes do nível 7.');if(l<14&&Object.values(c.skills).some(s=>s.training>10))warnings.push('Há perícias expert antes do nível 14.');if(c.progression==='separate'&&c.evolution.exposure&&c.nex>=25&&!c.evolution.social)warnings.push('Selecione penalidade social.');if(c.progression==='separate'&&c.evolution.exposure&&c.nex>=35&&(!c.evolution.physical||!c.evolution.extraAttr))warnings.push('Complete as escolhas de NEX 35%.');if(c.affinity&&c.nex<50)warnings.push('Afinidade antes de NEX 50%.');return {missing,warnings};}
 function alterations(c){const n=c.nex;if(c.progression!=='separate'||!c.evolution.exposure)return [];const a=[];const add=(at,t)=>{if(n>=at)a.push({at,text:t});};add(25,'Ocultismo liberado sem treino; se treinado, +2. Penalidade social escolhida: −5.');add(35,'Some um atributo diferente de PRE a PE/PD; penalidade física escolhida: −5.');add(50,'Afinidade disponível na próxima conexão aprovada pelo mestre.');if(c.affinity==='Sangue'){add(60,'+1 dado em Sobrevivência; imunidade a clima extremo; sem escolher 10.');add(75,'Aprimorar Físico em si; penalidades em Ciências, Medicina e Tecnologia.');add(90,'Forma Monstruosa; penalidades anteriores ampliadas.');}if(c.affinity==='Morte'){add(60,'+1 dado em Iniciativa e Reflexos; penalidades sociais.');add(75,'Velocidade Mortal; penalidades sociais ampliadas.');add(90,'Antecipação das ações e custo social: aplicar na cena.');}if(c.affinity==='Conhecimento'){add(60,'Terceiro Olho permanente; ofuscado.');add(75,'Detecção de Ameaças permanente; penalidade de ofuscado ampliada.');add(90,'Vidência; condição de visão conforme iluminação.');}if(c.affinity==='Energia'){add(60,'Coincidência Forçada; rolar alteração de Energia por cena (p. 102).');add(75,'Aumenta intensidade dos efeitos de cena.');add(90,'Aumenta novamente a intensidade dos efeitos de cena.');}return a;}
 function exposureSkill(c,name){const b={bonus:0,dice:0,allow:false};if(c.progression!=='separate'||!c.evolution.exposure)return b;const n=c.nex,e=c.evolution;if(n>=25){if(name==='Ocultismo'){b.allow=true;if(c.skills[name].training)b.bonus+=2;}if(name===e.social)b.bonus-=5;}if(n>=35&&name===e.physical)b.bonus-=5;if(n>=60&&c.affinity==='Sangue'){if(name==='Sobrevivência')b.dice++;if(n>=75&&['Ciências','Medicina','Tecnologia'].includes(name)&&!e.suppressBlood)b.dice-=n>=90?2:1;}if(n>=60&&c.affinity==='Morte'){if(['Iniciativa','Reflexos'].includes(name))b.dice++;if(['Diplomacia','Intuição'].includes(name)||n>=75&&['Enganação','Intimidação'].includes(name))b.dice-=n>=75?2:1;}return b;}
-function effectTotals(c){const l=experience(c),n=l,r=c.mode==='PD'?'PD':'PE',out={PV:0,PE:0,SAN:0,PD:0,def:0,move:0,capacity:0,skill:{}};const bonus=(k,v)=>out.skill[k]=(out.skill[k]||0)+v;if(has(c,'Calejado'))out.PV+=l;if(has(c,'Vitalidade Reforçada')){out.PV+=l;bonus('Fortitude',2);}if(has(c,'Vontade Inabalável')){out[r]+=Math.floor(l/2);bonus('Vontade',2);}if(has(c,'Sangue de Ferro')){out.PV+=2*n;if(c.affinity==='Sangue'&&c.nex>=50)bonus('Fortitude',5);}if(has(c,'Potencial Aprimorado'))out[r]+=n*(c.affinity==='Morte'&&c.nex>=50?2:1);if(has(c,'Atlético'))out.move+=3;if(has(c,'Correria Desesperada'))out.move+=3;if(has(c,'Mochileiro'))out.capacity+=5;if(has(c,'Observador'))bonus('Intuição',c.attributes.INT);if(c.progression==='separate'&&c.evolution.exposure&&c.nex>=35&&['AGI','FOR','INT','VIG'].includes(c.evolution.extraAttr))out[r]+=c.attributes[c.evolution.extraAttr];for(const a of c.items.filter(x=>x.equipped)){if(a.name==='Amuleto sagrado'){bonus('Religião',2);bonus('Vontade',2);}if(a.name==='Câmera Filmadora'){bonus('Investigação',2);bonus('Percepção',2);}if(a.name==='Joias da Mente')bonus('Diplomacia',2);}for(const a of [...c.abilities.filter(x=>x.active!==false),...c.items.filter(x=>x.equipped),...c.actions.filter(x=>x.active===true)]){for(const k of ['PV','PE','SAN','PD','def','move','capacity'])out[k]+=Number(a.effects?.[k])||0;for(const [k,v] of Object.entries(a.effects?.skill||{}))bonus(k,v);}return out;}
+function effectTotals(c){const l=experience(c),n=c.progression==='separate'?(c.nex>=99?20:Math.max(0,Math.floor(c.nex/5))):l,r=c.mode==='PD'?'PD':'PE',out={PV:0,PE:0,SAN:0,PD:0,def:0,move:0,capacity:0,skill:{}};const bonus=(k,v)=>out.skill[k]=(out.skill[k]||0)+v;if(has(c,'Precognição')){out.def+=2;for(const k of ['Fortitude','Reflexos','Vontade'])bonus(k,2);}if(has(c,'Sensitivo'))for(const k of ['Diplomacia','Intimidação','Intuição'])bonus(k,5);if(has(c,'Visão do Oculto'))bonus('Percepção',5);if(has(c,'Calejado'))out.PV+=l;if(has(c,'Vitalidade Reforçada')){out.PV+=l;bonus('Fortitude',2);}if(has(c,'Vontade Inabalável')){out[r]+=Math.floor(l/2);bonus('Vontade',2);}if(has(c,'Sangue de Ferro')){out.PV+=2*n;if(c.affinity==='Sangue'&&c.nex>=50)bonus('Fortitude',5);}if(has(c,'Potencial Aprimorado'))out[r]+=n*(c.affinity==='Morte'&&c.nex>=50?2:1);if(has(c,'Atlético'))out.move+=3;if(has(c,'Correria Desesperada'))out.move+=3;if(has(c,'Mochileiro'))out.capacity+=5;if(has(c,'Observador'))bonus('Intuição',c.attributes.INT);if(c.progression==='separate'&&c.evolution.exposure&&c.nex>=35&&['AGI','FOR','INT','VIG'].includes(c.evolution.extraAttr))out[r]+=c.attributes[c.evolution.extraAttr];for(const a of c.items.filter(x=>x.equipped)){if(a.name==='Amuleto sagrado'){bonus('Religião',2);bonus('Vontade',2);}if(a.name==='Câmera Filmadora'){bonus('Investigação',2);bonus('Percepção',2);}if(a.name==='Joias da Mente')bonus('Diplomacia',2);}for(const a of [...c.abilities.filter(x=>x.active!==false),...c.items.filter(x=>x.equipped),...c.actions.filter(x=>x.active===true)]){for(const k of ['PV','PE','SAN','PD','def','move','capacity'])out[k]+=Number(a.effects?.[k])||0;for(const [k,v] of Object.entries(a.effects?.skill||{}))bonus(k,v);}return out;}
 // Delta ledger makes reapplication idempotent and preserves unrelated manual adjustments.
 function applyEffects(c,enable=true){const next=enable?effectTotals(c):{PV:0,PE:0,SAN:0,PD:0,def:0,move:0,capacity:0,skill:{}},old=c.evolution.applied||{};for(const k of ['PV','PE','SAN','PD']){const delta=(next[k]||0)-(old[k]||0),r=c.resources[k];r.max=Math.max(0,r.max+delta);r.current=Math.max(0,Math.min(r.max,r.current+delta));}for(const [key,prop] of [['def','defOther'],['move','movement'],['capacity','capacity']])c[prop]+= (next[key]||0)-(old[key]||0);for(const [k] of SKILLS)c.skills[k].bonus+=(next.skill[k]||0)-(old.skill?.[k]||0);c.evolution.applied=next;}
 function recalcBase(c,{reset=false,withEffects=true}={}){
@@ -148,7 +148,254 @@ function recalcBase(c,{reset=false,withEffects=true}={}){
 // For old sheets, establish a baseline without changing existing maxima.
 function enableAutoResources(c){c.evolution.resourceBase=resourceBase(c.className,experience(c),c.attributes,c.mode,c.evolution.skipped);if(!Object.keys(c.evolution.resourceBase).length)throw Error('Classe sem modelo automático.');c.evolution.autoResources=true;}
 function refreshDerived(c){if(c.evolution.autoResources&&CLASS_RULES[c.className]&&c.type==='Agente')recalcBase(c,{withEffects:c.evolution.autoEffects});else if(c.evolution.autoEffects)applyEffects(c);}
-function learnRitual(c,x){if(x.kind!=='Ritual'||!Number.isInteger(x.circle)||x.circle<1||x.circle>4)throw Error('Ritual sem círculo válido.');if(has(c,x.name))throw Error('Ritual já registrado.');c.abilities.push({id:uid(),name:x.name,kind:'Ritual',source:x.source,detail:x.detail,element:x.element||'',circle:x.circle,catalogId:x.id,cost:x.cost||0,formula:x.formula||'',effects:x.effects,active:true});if(c.progression==='separate'&&c.evolution.exposure)c.nex=Math.min(99,c.nex+x.circle);}
+function learnRitual(c,x){if(x.kind!=='Ritual'||!Number.isInteger(x.circle)||x.circle<1||x.circle>4)throw Error('Ritual sem círculo válido.');if(has(c,x.name))throw Error('Ritual já registrado.');c.abilities.push({id:uid(),name:x.name,kind:'Ritual',source:x.source,detail:x.detail,element:x.element||'',circle:x.circle,catalogId:x.id,cost:x.cost||0,formula:x.formula||'',effects:x.effects,ritualMeta:x.ritualMeta||{},variants:x.variants||[],verified:x.verified===true,indexedCost:x.indexedCost===true,active:true});if(c.progression==='separate'&&c.evolution.exposure)c.nex=Math.min(99,c.nex+x.circle);}
+
+const RITUAL_INDEX=(()=>{
+// Índice de dados factuais dos rituais; nenhuma transcrição integral.
+// Nome | página impressa | elemento (C/E/M/S/F/V) e círculo | formas (acréscimo, círculo mínimo, afinidade)
+const BASE=`Alterar Destino|124|E4|V5
+Alterar Memória|124|C3|V4/4
+Amaldiçoar Arma|124|V1|D2/2,V5/3A
+Amaldiçoar Tecnologia|124|E1|D2/2,V5/3A
+Âncora Temporal|124|M3|V4/4
+Aprimorar Físico|125|S2|D3/3,V7/4A
+Aprimorar Mente|125|C2|D3/3,V7/4A
+Arma Atroz|125|S1|D2/2,V5/3A
+Armadura de Sangue|125|S1|D5/3,V9/4A
+Canalizar o Medo|125|F4|
+Capturar o Coração|125|S4|
+Chamas do Caos|126|E2|D3
+Cicatrização|126|M1|D2/2,V9/4A
+Cinerária|126|F1|D2,V5
+Coincidência Forçada|126|E1|D2/2,V5/3A
+Compreensão Paranormal|126|C1|D2/2,V5/3
+Conhecendo o Medo|127|F4|
+Consumir Manancial|127|M1|D2/2,V5/3A
+Contato Paranormal|127|C3|D4/4,V9/4A
+Contenção Fantasmagórica|127|E2|D3/3,V5/3A
+Controle Mental|128|C4|D5,V10A
+Convocação Instantânea|128|E3|D4,V9
+Convocar o Algoz|128|M4|
+Corpo Adaptado|128|S1|D2,V5
+Decadência|129|M1|D2,V5/3
+Definhar|129|M1|D2/2,V5/3A
+Deflagração de Energia|129|E4|V5
+Desacelerar Impacto|129|M2|D3
+Descarnar|129|S2|D3/3,V7/3A
+Detecção de Ameaças|130|C2|D3/3,V5/4
+Dissipar Ritual|130|F3|
+Dissonância Acústica|130|E2|D1,V3/3
+Distorção Temporal|130|M4|
+Distorcer Aparência|130|S1|D2,V5/3
+Eco Espiral|131|M2|D3,V7/4A
+Eletrocussão|131|E1|D2/2,V5/3
+Embaralhar|131|E1|D2/2,V5/3
+Enfeitiçar|131|C1|D2/2,V5/3
+Esconder dos Olhos|132|C2|D3/3,V7/4A
+Espirais da Perdição|132|M1|D2/2,V8/3
+Ferver Sangue|132|S3|V4/4A
+Fim Inevitável|132|M4|D5A,V10A
+Flagelo de Sangue|133|S2|D3/3,V7/4A
+Forma Monstruosa|133|S3|D3/3,V9/4A
+Fortalecimento Sensorial|133|S1|D2/2,V5/4A
+Hemofagia|133|S2|D3,V7/4
+Inexistir|134|C4|D5,V10A
+Invadir Mente|134|C2|D3/3
+Invólucro de Carne|134|S4|
+Lâmina do Medo|135|F4|
+Localização|135|C2|D3,V7/4
+Luz|135|E1|D2/2,V5/3
+Medo Tangível|135|F4|
+Mergulho Mental|136|C3|V4/4
+Miasma Entrópico|136|M2|D3,V7/3
+Nuvem de Cinzas|136|M1|D2/2,V5/3
+Ódio Incontrolável|136|S1|D2,V5/3A
+Ouvir os Sussurros|137|C1|D2/2,V5/3
+Paradoxo|137|M2|D3,V7/4
+Perturbação|137|C1|D2,V5/3A
+Poeira da Podridão|138|M3|V4
+Polarização Caótica|138|E1|D2,V5
+Possessão|138|C4|
+Presença do Medo|139|F4|
+Proteção contra Rituais|139|F2|D3/3,V6/4
+Purgatório|139|S3|
+Rejeitar Névoa|139|F2|D2
+Salto Fantasma|139|E3|D2,V4
+Sopro do Caos|140|E2|D3,V9
+Tecer Ilusão|140|C1|D2/2
+Tela de Ruído|141|E2|D3,V7/4
+Teletransporte|141|E4|V5
+Tentáculos de Lodo|141|M3|V5
+Terceiro Olho|141|C1|D2,V5
+Transfigurar Água|142|E3|V5
+Transfigurar Terra|142|E3|D3,V7/4
+Transfusão Vital|142|S2|D3/3,V7/4
+Velocidade Mortal|142|M2|D3,V7/4A
+Vidência|143|C3|
+Vínculo de Sangue|143|S4|
+Vomitar Pestes|143|S3|D2,V5
+Zerar Entropia|143|M3|D4/4,V11/4A`;
+const SAH=`Esfolar|48|S1|D2/2,V5/3
+Sede de Adrenalina|49|S2|D3,V7/4A
+Odor da Caçada|49|S3|D4,V9A
+Martírio de Sangue|50|S4|D5A
+Apagar as Luzes|50|M1|D2/2,V5/3
+Língua Morta|51|M2|D3,V7/4A
+Fedor Pútrido|52|M3|D4,V9A
+Singularidade Temporal|52|M4|D5,V10
+Desfazer Sinapses|53|C1|D2/2,V5/3
+Aurora da Verdade|53|C2|D3,V7/4A
+Relembrar Fragmento|54|C3|D4,V9A
+Pronunciar Sigilo|54|C4|D5,V10A
+Overclock|55|E1|D2/2,V5/3
+Tremeluzir|55|E2|D3,V7/4
+Mutar|56|E3|D4,V9A
+Milagre Ionizante|56|E3|`;
+const AS02=`Mapa Sanguíneo|65|S2|D3
+Capturar Momento|66|M2|D3,V7/3
+Labirinto Mental|66|C2|D3,V7/3
+Rajada Caótica|67|E2|D3,V7/3`;
+const ELEM={C:'Conhecimento',E:'Energia',M:'Morte',S:'Sangue',F:'Medo',V:'Variável'};
+const costs=[0,1,3,6,10];
+// Cabeçalhos mecânicos, sem descrições narrativas.
+const metadata=`Alterar Destino|Reação|Pessoal|Você|Instantânea
+Alterar Memória|Padrão|Toque|1 pessoa|Instantânea|Vontade anula
+Amaldiçoar Arma|Padrão|Toque|1 arma ou pacote de munição|Cena
+Amaldiçoar Tecnologia|Padrão|Toque|1 acessório ou arma de fogo|Cena
+Âncora Temporal|Padrão|Curto|1 ser|Cena|Vontade parcial
+Aprimorar Físico|Padrão|Toque|1 ser|Cena
+Aprimorar Mente|Padrão|Toque|1 ser|Cena
+Arma Atroz|Padrão|Toque|1 arma corpo a corpo|Sustentada
+Armadura de Sangue|Padrão|Pessoal|Você|Cena
+Canalizar o Medo|Padrão|Toque|1 pessoa|Até descarregar
+Capturar o Coração|Padrão|Curto|1 pessoa|Cena|Vontade parcial
+Chamas do Caos|Padrão|Curto|Variável|Cena
+Cicatrização|Padrão|Toque|1 ser|Instantânea
+Cinerária|Padrão|Curto|Raio 6 m|Cena
+Coincidência Forçada|Padrão|Curto
+Compreensão Paranormal|Padrão|Toque|1 ser ou objeto|Cena|Vontade anula
+Conhecendo o Medo|Padrão|Toque|1 pessoa|Cena|Vontade parcial
+Consumir Manancial|Padrão|Pessoal|Você|Instantânea
+Contato Paranormal|Completa|Pessoal|Você|1 dia
+Contenção Fantasmagórica|Padrão|Médio|1 ser|Cena|Reflexos anula
+Controle Mental|Padrão|Médio|1 pessoa ou animal
+Convocação Instantânea|Padrão|Ilimitado|1 objeto de até 2 espaços
+Convocar o Algoz|Padrão|1,5 m|1 pessoa|Sustentada|Vontade parcial
+Corpo Adaptado|Padrão|Toque|1 pessoa ou animal|Cena
+Decadência|Padrão|Toque|1 ser|Instantânea|Fortitude reduz
+Definhar|Padrão|Curto|1 ser|Cena
+Deflagração de Energia|Completa|Pessoal|Raio 15 m||Fortitude parcial
+Desacelerar Impacto|Reação|Curto
+Descarnar|Padrão|Toque
+Detecção de Ameaças|Padrão|Pessoal|Raio 18 m|Cena
+Dissipar Ritual|Padrão|Médio
+Dissonância Acústica|Padrão|Médio|Raio 6 m
+Distorção Temporal|Padrão|Pessoal|Variável|Variável
+Distorcer Aparência|Padrão|Pessoal|Você|Cena
+Eco Espiral|Padrão|Curto|1 ser|2 rodadas|Fortitude reduz
+Eletrocussão|Padrão|Curto|1 ser ou objeto|Instantânea|Fortitude parcial
+Embaralhar|Padrão|Pessoal|Você|Cena
+Enfeitiçar|Padrão|Curto|1 pessoa|Cena|Vontade anula
+Esconder dos Olhos|Livre|Pessoal|Você|1 rodada
+Espirais da Perdição|Padrão|Curto|1 ser|Cena
+Ferver Sangue|Padrão|Curto|1 ser|Sustentada|Fortitude parcial
+Fim Inevitável|Completa|Extremo|Buraco negro
+Flagelo de Sangue|Padrão|Toque|1 pessoa|Cena|Fortitude parcial
+Forma Monstruosa|Padrão|Pessoal|Você|Cena
+Fortalecimento Sensorial|Padrão|Pessoal|Você|Cena
+Hemofagia|Padrão|Toque|1 ser|Instantânea|Fortitude reduz
+Inexistir|Padrão|Toque|1 ser|Instantânea|Vontade parcial
+Invadir Mente|Padrão|Médio ou toque|1 ser ou 2 pessoas
+Invólucro de Carne|Padrão|Curto|1 clone|Cena
+Lâmina do Medo|Padrão|Toque|1 ser|Instantânea|Fortitude parcial
+Localização|Padrão|Pessoal|Raio 90 m
+Luz|Padrão|Curto|1 objeto|Cena
+Medo Tangível|Padrão|Pessoal|Você|Cena
+Mergulho Mental|Padrão|Toque|1 pessoa
+Miasma Entrópico|Padrão|Médio|Raio 6 m
+Nuvem de Cinzas|Padrão|Curto|Raio 6 m
+Ódio Incontrolável|Padrão|Toque|1 pessoa|Cena
+Ouvir os Sussurros|Completa|Pessoal|Você|Instantânea
+Paradoxo|Padrão|Médio|Raio 6 m
+Perturbação|Padrão|Curto|1 pessoa|1 rodada|Vontade anula
+Poeira da Podridão|Padrão|Médio|Raio 6 m
+Polarização Caótica|Padrão|Curto|Você|Sustentada
+Possessão|Padrão|Longo|1 pessoa viva ou morta|1 dia|Vontade anula
+Presença do Medo|Padrão|Pessoal|Raio 9 m
+Proteção contra Rituais|Padrão|Toque|1 ser|Cena
+Purgatório|Padrão|Curto|Raio 6 m|Sustentada|Fortitude parcial
+Rejeitar Névoa|Padrão|Curto|Raio 6 m|Cena
+Salto Fantasma|Padrão|Médio|Você|Instantânea
+Sopro do Caos|Padrão|Médio|Variável
+Tecer Ilusão|Padrão|Médio
+Tela de Ruído|Padrão|Pessoal|Você|Cena
+Teletransporte|Padrão|Toque|Até 5 voluntários
+Tentáculos de Lodo|Padrão|Médio|Raio 6 m
+Terceiro Olho|Padrão|Pessoal|Você|Cena
+Transfigurar Água|Padrão|Longo|Raio 30 m
+Transfigurar Terra|Padrão|Longo|9 cubos de 1,5 m|Instantânea|Variável
+Transfusão Vital|Padrão|Toque|1 ser|Instantânea
+Velocidade Mortal|Padrão|Curto|1 ser|Sustentada
+Vidência|Completa|Ilimitado|1 ser|5 rodadas|Vontade anula
+Vínculo de Sangue|Padrão|Curto|1 ser
+Vomitar Pestes|Padrão|Médio|1 enxame Grande
+Zerar Entropia|Padrão|Curto|1 pessoa|Cena|Vontade parcial
+Mapa Sanguíneo|Padrão|Toque|1 superfície|Cena|Vontade evita`;
+const meta=Object.fromEntries(metadata.split('\n').map(row=>{const [name,...values]=row.split('|');return [name,Object.fromEntries(['execution','range','target','duration','resistance'].map((k,i)=>[k,values[i]||'']))]}));
+const notes={
+ 'Alterar Destino':['+15 em resistência ou Defesa contra um ataque.','','Em vez de pessoal, pode beneficiar um aliado em alcance curto.'],
+ 'Alterar Memória':['Modifica detalhes ou suprime memórias da última hora; retorno após 1d4 dias. Não reescreve eventos inteiros.','','Janela de 24 horas.'],
+ 'Aprimorar Físico':['+1 em AGI ou FOR, escolhido pelo alvo.','Bônus +2.','Bônus +3.'],
+ 'Aprimorar Mente':['+1 em INT ou PRE, sem conceder PE ou treinamento.','Bônus +2.','Bônus +3.'],
+ 'Armadura de Sangue':['+5 Defesa; acumula com outros rituais, não com equipamento.','+10 Defesa e RD 5 contra balístico, corte, impacto e perfuração.','+15 Defesa e RD 10 nesses tipos.'],
+ 'Amaldiçoar Arma':['Escolha um elemento ao aprender. +1d6 de dano desse elemento.','+2d6.','+4d6.'],
+ 'Amaldiçoar Tecnologia':['Aplica uma modificação ao item durante a cena.','Duas modificações.','Três modificações.'],
+ 'Arma Atroz':['+2 em ataques e +1 na margem de ameaça.','Bônus de ataque +5.','+5 em ataques, +2 margem e multiplicador de crítico.'],
+ 'Âncora Temporal':['Em cada turno, Vontade: falha impede movimento; dois sucessos consecutivos encerram o efeito.','','Afeta seres escolhidos.'],
+ 'Mapa Sanguíneo':['Mapa atualizado da posição de seres até 1 km; Vontade evita.','Também indica faixas de PV dos seres que não resistirem.',''],
+ 'Apagar as Luzes':['Escurece fontes luminosas e concede visão no escuro ao conjurador até o fim da cena.','Alcance longo.','Como discente e até cinco outros seres ganham visão no escuro.'],
+ 'Singularidade Temporal':['Acelera a deterioração de objeto comum; resultado conforme material e mestre. Portador pode proteger com Fortitude.','Objeto Grande.','Objeto Enorme.'],
+ 'Overclock':['Após teste de Tecnologia, permite resolver a obtenção de informação com desafio acordado na mesa; aparelho fica inutilizável.','Tolera um erro no desafio.','Tolera dois erros no desafio.'],
+ 'Milagre Ionizante':['Remove uma condição dentre as listadas na fonte, ou doença ou veneno. Não afeta condições permanentes nem efeitos de Energia. O alvo faz Fortitude DT 30; falha causa incubação de infectcídio.','',''],
+ 'Mutar':['Isola sons emitidos e recebidos; +10 Furtividade.','Toque, um ser.','Curto, até cinco seres.'],
+ 'Relembrar Fragmento':['Restaura temporariamente uma fonte escrita danificada enquanto for tocada.','Até fim da missão.','Permite alterar o conteúdo até o fim da missão.'],
+ 'Aurora da Verdade':['Impede mentira na área salvo resistência; revela ocultos.','Alcance médio, raio 9 m, conjurador isento.','Alcance longo, cena, ouve falas à distância.']
+};
+const groups=[['Livro básico v1.1','base',BASE],['Sobrevivendo ao Horror','sah',SAH],['Arquivos Secretos 02 v1.1','as02',AS02],['Arquivos Secretos 04 v1.1','as04','Backup|68|E2|D3/3,V7/4A'],['Arquivos Secretos 06 v1.1','as06','Hesitação Forçada|72|C1|D2/2,V5/3A'],['Arquivos Secretos 07 v1.1','as07','Vampirismo|76|S2|D7/3,V12/4A']];
+return groups.flatMap(([source,prefix,rows])=>rows.split('\n').map((row,i)=>{
+ const [name,page,spec,vs='']=row.split('|'),circle=Number(spec[1]),cost=costs[circle],n=notes[name];
+ const variants=vs.split(',').filter(Boolean).map(s=>{const m=s.match(/^([DV])(\d+)(?:\/(\d))?(A)?$/);return {name:m[1]==='D'?'Discente':'Verdadeiro',cost:cost+Number(m[2]),minCircle:Number(m[3]||circle),affinity:!!m[4],detail:n?.[m[1]==='D'?1:2]||'Efeito específico: consulte a página indicada.'};});
+ return {id:'ritual-index-'+prefix+'-'+i,name,kind:'Ritual',element:ELEM[spec[0]],circle,cost,source:source+' · p. '+page,detail:n?.[0]||'Dados de conjuração indexados; descrição do efeito disponível na fonte.',ritualMeta:meta[name]||{},variants,requirements:{},review:true,verified:false,indexedCost:true};
+}));
+
+})();
+
+// Resumos mecânicos próprios dos poderes paranormais do Livro de Regras (pp. 114–116).
+const paranormalRows=[
+ ['Aprender Ritual','Variável',114,0,'Aprende ritual de 1º círculo; pode substituir outro conhecido. NEX 45%: até 2º círculo; 75%: até 3º. Respeita limite de rituais. Conta como o elemento aprendido.','',true],
+ ['Resistir a Elemento','Variável',114,0,'RD 10 contra o elemento escolhido.','RD aumenta a 20.'],
+ ['Expansão de Conhecimento','Conhecimento',114,1,'Escolha um poder de outra classe cujos requisitos cumpra.','Escolha um segundo poder de outra classe.'],
+ ['Percepção Paranormal','Conhecimento',114,0,'Ao procurar pistas, repita um dado com resultado abaixo de 10; aceite o novo resultado.','Pode repetir até dois dados.'],
+ ['Precognição','Conhecimento',114,1,'+2 Defesa e testes de resistência.','Imunidade a desprevenido.'],
+ ['Sensitivo','Conhecimento',114,0,'+5 Diplomacia, Intimidação e Intuição.','Em teste oposto com essas perícias, adversário sofre −1d20.'],
+ ['Visão do Oculto','Conhecimento',115,0,'+5 Percepção e visão no escuro.','Ignora camuflagem.'],
+ ['Afortunado','Energia',115,0,'Uma repetição por rolagem de resultado 1 em dado que não seja d20.','Também uma repetição de resultado 1 em d20 por teste.'],
+ ['Campo Protetor','Energia',115,1,'Ao esquivar, gaste 1 PE/PD para +5 Defesa.','Também +5 Reflexos; sucesso em Reflexos que reduziria dano à metade evita todo o dano até o início do próximo turno.'],
+ ['Causalidade Fortuita','Energia',115,0,'DT de busca de pistas diminui em 5 até encontrar uma pista na investigação.','Redução de 5 permanece durante a investigação.'],
+ ['Golpe de Sorte','Energia',115,1,'+1 margem de ameaça.','+1 multiplicador de crítico.'],
+ ['Manipular Entropia','Energia',115,1,'2 PE/PD: outro ser em alcance curto repete um dado de um teste de perícia.','Escolha quantos dados o alvo repetirá.'],
+ ['Encarar a Morte','Morte',115,0,'Durante ação, limite de gasto +1, sem mudar DT.','Aumento total passa a +3 durante ação.'],
+ ['Escapar da Morte','Morte',115,1,'Uma vez por cena, se dano reduzir a 0 PV, fica com 1 PV; não se aplica a dano massivo.','Evita o dano; em dano massivo, fica com 1 PV.'],
+ ['Potencial Aprimorado','Morte',115,0,'+1 PE/PD por faixa de 5% de NEX.','+2 PE/PD por faixa de 5% de NEX.'],
+ ['Potencial Reaproveitado','Morte',115,0,'Uma vez por rodada, sucesso em resistência concede 2 PE/PD temporários cumulativos até fim da cena.','3 pontos temporários.'],
+ ['Surto Temporal','Morte',115,2,'3 PE/PD para ação padrão extra no próprio turno, uma vez por cena.','Uma vez por turno.'],
+ ['Anatomia Insana','Sangue',116,2,'50% de chance de ignorar dano extra de crítico ou ataque furtivo.','Imune a efeitos de crítico e ataque furtivo.'],
+ ['Arma de Sangue','Sangue',116,0,'Ação de movimento e 2 PE/PD: arma paranormal de 1d6 de Sangue até fim da cena; ataque adicional uma vez por turno custa 1 PE/PD.','Arma permanente, 1d10 de Sangue.'],
+ ['Sangue de Ferro','Sangue',116,0,'+2 PV por faixa de 5% de NEX.','+5 Fortitude e imunidade a doenças e venenos.'],
+ ['Sangue Fervente','Sangue',116,2,'Machucado: +1 AGI ou FOR; escolha ao ativar.','Bônus +2.'],
+ ['Sangue Vivo','Sangue',116,1,'Ao ficar machucado pela primeira vez na cena, cura acelerada 2, limitada à metade dos PV máximos; termina na cena ou ao perder a condição.','Cura acelerada 5.']
+];
+const PARANORMAL_INDEX=paranormalRows.map(([name,element,page,count,detail,affinityDetail,repeatable],i)=>({id:'paranormal-index-'+i,name,kind:'Poder',element,source:'Livro básico v1.1 · p. '+page,detail,affinityDetail,repeatable:!!repeatable,requirements:count?{elementCount:[element,count]}:{},review:['Variável'].includes(element),verified:true,automation:['Precognição','Sensitivo','Visão do Oculto','Potencial Aprimorado','Sangue de Ferro'].includes(name)}));
 
 const sah='Sobrevivendo ao Horror';
 const ritual=(id,name,circle,element,page,detail,ritualMeta,variants)=>({id:'sah-ritual-'+id,name,kind:'Ritual',circle,element,source:sah+' · p. '+page,detail,ritualMeta,variants,cost:[0,1,3,6,10][circle],requirements:{},review:false,verified:true});
@@ -172,11 +419,12 @@ const notes={
 };
 function enrichCatalog(catalog){
  const out=catalog.map(x=>({...x,...(notes[x.name]||{}),...((x.name==='Vitalidade Reforçada'||x.name==='Vontade Inabalável')?{automation:true}:{})}));
- for(const r of REVIEWED_RITUALS){const i=out.findIndex(x=>x.kind==='Ritual'&&x.name===r.name);if(i<0)out.push(r);else out[i]={...out[i],...r,id:out[i].id};}
+ for(const p of PARANORMAL_INDEX){const i=out.findIndex(x=>x.kind==='Poder'&&x.name===p.name);if(i<0)out.push(p);else out[i]={...out[i],...p,id:out[i].id};}
+ for(const r of [...RITUAL_INDEX.flatMap(x=>x.name==='Amaldiçoar Arma'?['Conhecimento','Energia','Morte','Sangue'].map(el=>({...x,name:x.name+' ('+el+')',element:el,id:x.id+'-'+el})): [x]),...REVIEWED_RITUALS]){const i=out.findIndex(x=>x.kind==='Ritual'&&x.name===r.name);if(i<0)out.push(r);else out[i]={...out[i],...r,id:out[i].id};}
  return out;
 }
 function catalogMatches(x,group){return group==='rituals'?x.kind==='Ritual':group==='items'?x.kind==='Item':group==='actions'?x.kind==='Ação':x.kind==='Poder'||x.kind==='Trilha';}
-function recordFromCatalog(x){return {id:uid(),catalogId:x.id,name:x.name,kind:x.kind==='Item'?(x.category||'Item'):x.kind,source:x.source||'',detail:x.detail||'',cost:x.cost||0,formula:x.formula||'',element:x.element||'',circle:x.circle||0,effects:normalizeModifiers(x.effects),ritualMeta:x.ritualMeta||{},variants:x.variants||[],affinityDetail:x.affinityDetail||'',verified:x.verified===true,active:true,equipped:false};}
+function recordFromCatalog(x){return {id:uid(),catalogId:x.id,name:x.name,kind:x.kind==='Item'?(x.category||'Item'):x.kind,source:x.source||'',detail:x.detail||'',cost:x.cost||0,formula:x.formula||'',element:x.element||'',circle:x.circle||0,effects:normalizeModifiers(x.effects),ritualMeta:x.ritualMeta||{},variants:x.variants||[],affinityDetail:x.affinityDetail||'',verified:x.verified===true,indexedCost:x.indexedCost===true,active:true,equipped:false};}
 function insertCatalogRecord(c,x){
  const issues=requirementsFor(c,x);if(issues.length)throw Error(issues.join('; '));
  const key=x.kind==='Item'?'items':x.kind==='Ação'?'actions':'abilities';
@@ -189,7 +437,170 @@ function insertCatalogRecord(c,x){
 }
 function availableCircle(c){if(c.ritualCircle>0)return c.ritualCircle;if(c.className!=='Ocultista')return 0;const l=c.progression==='separate'?c.level:(c.nex>=99?20:Math.floor(c.nex/5));return l>=17?4:l>=11?3:l>=5?2:1;}
 function ritualOptions(c,x){return [{name:'Normal',cost:x.cost,detail:x.detail,minCircle:x.circle||0,affinity:false},...(x.variants||[])].map(v=>({...v,issues:[...(Math.max(x.circle||0,v.minCircle||0)>availableCircle(c)?['Acesso ao '+Math.max(x.circle||0,v.minCircle||0)+'º círculo não registrado']:[]),...(v.affinity&&(c.nex<50||c.affinity!==x.element)?['Afinidade com '+x.element+' exigida']:[])]}));}
-function spendRitual(c,x,variant){if(x.kind!=='Ritual'||!x.verified)throw Error('Custo não conferido; use o campo manual.');const v=ritualOptions(c,x).find(v=>v.name===variant);if(!v||v.issues.length)throw Error(v?.issues.join('; ')||'Versão indisponível.');const k=c.mode==='PD'?'PD':'PE',r=c.resources[k];if(!Number.isInteger(v.cost)||v.cost<0||r.current<v.cost)throw Error('Recurso insuficiente ou custo inválido.');r.current-=v.cost;return v.cost;}
+function spendRitual(c,x,variant){if(x.kind!=='Ritual'||(!x.verified&&!x.indexedCost))throw Error('Custo não conferido; use o campo manual.');const v=ritualOptions(c,x).find(v=>v.name===variant);if(!v||v.issues.length)throw Error(v?.issues.join('; ')||'Versão indisponível.');const k=c.mode==='PD'?'PD':'PE',r=c.resources[k];if(c.limit>0&&v.cost>c.limit)throw Error('Custo acima do limite de gasto por turno.');if(!Number.isInteger(v.cost)||v.cost<0||r.current<v.cost)throw Error('Recurso insuficiente ou custo inválido.');r.current-=v.cost;return v.cost;}
+
+const THREAT_INDEX=(()=>{
+// Dados numéricos e referências. Entradas parciais não simulam habilidades ausentes.
+// nome|página|VD|PV|DEF|deslocamento|AGI FOR INT PRE VIG|elementos|tamanho
+const BASE=`Aberração de Carne|182|40|70|19|9|13013|S|G
+Aniquilação|186|380|1200|58|15|45345|S|C
+Carente|188|300|700|40|12|44234|SM|G
+Dama de Sangue|190|60|105|20|12|23122|SM|E
+ENPAP-X|193|180|360|36|12|24123|SC|G
+Kerberos|194|340|1150|46|18|45035|S|E
+Minotauro|197|280|750|44|12|45135|S|G
+Mulher Afogada|199|140|240|28|9|43223|SE|G
+Titã de Sangue|201|220|550|35|12|25114|S|C
+Zumbi de Sangue|202|20|45|17|9|22012|S|M
+Zumbi de Sangue Bestial|203|100|200|23|12|23023|S|G
+Diabo|206|400|1666|66|18|66666|SC|M
+Aracnasita|209|80|140|23|12|32112|M|G
+Carniçal Preto da Morte|211|200|400|38|12|44333|MC|M
+Ceifador Espiral|213|380|999|58|15|55555|M|G
+Enraizado|214|120|140|28|9|33113|M|M
+Escutado|216|160|290|29|12|43123|ME|M
+Esqueleto de Lodo|217|20|40|14|6|22011|M|M
+Marionete|219|280|700|40|6|35152|M|M
+Múmia Xipófaga|221|240|400|35|9|54234|M|M
+Nidere|224|320|800|50|24|55345|MS|G
+Sempiternal|226|360|990|53|12|55454|M|M
+Succ|227|40|65|20|12|42011|ME|M
+Deus da Morte|230|400|2000|60|15|66557|MC|G
+Anjo|234|380|1111|57|24|45555|C|E
+Bicho-Papão|237|300|750|41|15|54354|C|G
+Espreitador|238|220|500|34|12|42332|C|M
+Existido|240|20|36|13|9|11422|C|M
+Lembrado|241|100|180|22|9|22422|C|M
+Estrangeiro|243|340|750|50|15|35553|CE|G
+Ocioso|244|260|390|37|0|15153|C|G
+Parasita de Culpa|246|60|90|15|6|20441|CSM|M
+Rastejador Sombrio|248|180|330|41|12|43333|CS|M
+Silhueta|250|360|500|55|12|44554|C|M
+Vulto|251|40|60|19|12|42221|C|M
+Máscara do Desespero|254|400|1200|55|12|44665|C|I
+Anárquico|257|20|30|21|9|32001|E|M
+Anárquico Descontrolado|259|120|120|28|12|43223|E|M
+Anomiático|263|240|600|41|18|53143|E|M
+Ciborgue|265|80|160|25|9|33223|ES|G
+Infecticídio|267|280|600|25|9|35115|ES|E
+Perturbado de Energia|268|40|60|19|9|41000|E|M
+Sukkalgir|269|160|220|34|18|32332|EC|M
+Telopsia|271|340|560|48|12|42352|EM|M
+Tempestuoso|273|360|950|56|24|54254|E|M
+Viajante|274|200|360|34|9|42342|EC|M
+Anfitrião|278|400|1413|59|12|75665|EC|M
+Degolificada|282|320|850|45|6|35344|ECSM|M
+Bandido|284|10|8|14|9|22111|R|M
+Capanga|284|20|17|13|9|12112|R|M
+Soldado de Aluguel|284|40|25|18|9|22112|R|M
+Assassino|285|80|90|26|9|42332|R|M
+Comandante Mercenário|285|120|145|29|6|33223|R|M
+Iniciado|286|20|15|16|9|11221|R|M
+Investido|286|40|35|17|9|21221|R|M
+Líder de Culto|286|140|150|27|9|21332|R|M
+Policial|287|20|15|19|9|22112|R|M
+Policial de Elite|287|60|40|27|6|33113|R|M
+Chefe de Polícia|287|100|105|25|9|23233|R|M
+Cão de Guarda|288|10|12|14|12|22012|R|
+Enxame de Abelhas|288|10|10|15|3|10010|R|
+Enxame de Ratos|288|10|15|13|9|10010|R|
+Javaporco|289|20|35|14|12|12013|R|
+Onça-Pintada|289|40|55|16|12|33012|R|
+Sucuri|289|40|68|16|6|23013|R|`;
+const SAH=`Sepultado|127|20|50|16|9|13013|M|G
+O Uivar|135|100|100|20|12|30331|E|
+Melancolia|140|140|200|29|9|40431|CSM|I
+Memento Mori|149|260|650|44|9|11333|MC|
+O Terminal|218|260|700|28|15|05245|M|C
+Bêbado Local|158|10|6|12|6|11001|R|M
+Burocrata|158|10|6|11|9|11221|R|M
+Fazendeiro Isolado|159|20|16|16|9|12122|R|M
+Religioso|160|40|32|15|9|11231|R|M
+Predador Sofisticado|161|60|60|21|9|22231|R|M
+Caçador de Gente|162|80|80|23|9|23113|R|M
+Artista da Morte|162|140|150|27|9|31331|R|M
+Ariranha|163|20|32|16|12|21012|R|
+Cavalo|163|10|12|13|15|13012|R|
+Enxame de Tocandiras|164|20|22|16|6|10010|R|
+Gorila|164|40|70|19|9|23013|R|
+Leão|164|60|80|18|15|33012|R|
+Lobo|165|20|18|15|12|33012|R|
+Touro|165|20|38|15|12|13012|R|
+Urso Pardo|165|60|90|19|12|13013|R|`;
+const AS01=`Assecla|28|40|30|18|9|12212|R|M
+Investido|29|80|90|23|9|13222|R|M
+Apóstolo do Sangue|30|200|300|30|9|24233|R|M
+Giovanni Opspor|33|80|70|23|9|21431|R|M
+Mosto|35|60|100|20|9|14113|R|M
+Tarrafa|37|60|80|21|9|32112|R|M
+Carrara|38|60|70|18|9|21221|R|M
+Nando Salles|39|20|35|16|9|21222|R|M
+Anulado|53|100|190|25|9|23113|SC|M
+Cleo Brisa|69|60|80|20|9|22222|R|M
+Cristino|71|180|240|36|9|33223|R|M`;
+const AS02=`Arara-devorada|27|80|120|21|9|32022|S|M
+Arara-infernal|28|120|220|26|12|42023|S|G
+Jaguatirica|30|10|16|13|12|21011|R|P
+Felino-devorado|31|80|140|23|12|32022|S|M
+Felino-infernal|32|120|230|28|12|42023|S|G
+Jasper|70|80|80|23|9|33112|R|M
+Lena Viegas|74|80|60|22|9|21331|R|M
+Maria|78|80|60|21|9|31321|R|M
+Remi|82|80|80|21|9|21322|R|M
+Tuco|86|80|90|24|9|13123|R|M`;
+const AS03=`Alê|11|80|45|28|9|31331|R|M
+Eloy Furtado|23|80|70|16|9|23113|R|M
+Franco|29|80|55|16|9|22112|R|M
+Cindy Lopes|37|80|50|17|9|31231|R|M
+Caíto|41|20|20|17|9|21211|R|M
+Ana|47|100|90|27|9|23113|R|M
+Escarlata|69|120|100|28|9|32342|R|M
+Coruja|81|40|50|19|9|31321|R|M`;
+const AS04=`Assistente de Produção|55|40|20|14|9|11321|R|M
+Diretor|57|200|280|28|9|33343|R|M`;
+const AS05=`Hospedeiro Parasitado|36|20|10|15|9|11111|R|M
+Hospedeiro Aflorado|38|60|100|25|9|22123|T|M
+Interflorado|39|40|70|19|9|22111|T|P
+Fummu|41|100|200|25|9|32222|T|M
+Doppelganger Civil|42|20|14|14|9|11321|T|M
+Doppelganger Combatente|43|60|70|19|9|22321|T|M
+Doppelganger Cultista|44|160|240|28|9|32342|T|M
+Bilu|47|42|42|12|9|32342|T|M
+Rastropoda|49|140|200|31|12|22134|T|M`;
+const AS06=`Alice Cruzes|28|40|30|18|9|21421|R|M
+Ketan Arjuna|33|100|90|20|9|43221|R|M
+Laila Verdante|37|80|70|19|9|21341|R|M
+Dr. Neruda|41|20|15|14|9|20321|R|M
+Cientista da Panacea|56|40|20|16|9|21411|R|M
+Manda-Chuva da Panacea|57|120|120|23|9|21333|R|M
+Segurança da Panacea|58|80|80|21|9|33122|R|M
+Hikikomori|60|20|35|16|9|21111|ES|M
+Marca-Passo|61|80|140|23|9|33122|ES|M
+Estímulo|62|320|800|50|12|50554|ES|G
+Experimento Ssabáka|63|180|360|36|12|33024|MS|M`;
+const AS07=`Raziel|40|120|240|28|9|43323|R|M
+O Verdadeiro Raziel|41|200|400|38|12|43323|R|M
+Alvira|42|120|210|26|9|31242|R|M
+Sabara|43|100|200|25|9|33222|R|M
+Velisar|44|100|180|25|9|21432|R|M
+Zéfero|45|80|140|23|12|23023|R|M
+Incinerado|65|60|100|21|9|33002|ES|M
+Strzyga|67|120|240|28|9|32342|SM|M`;
+const AS09=`Jason Bloom|21|140|200|30|9|23123|R|M
+Karen Brown|23|160|240|33|9|42232|R|M
+Troy Walker|25|140|180|29|9|23123|R|M
+Roy Stevens|27|160|250|32|9|23343|R|M
+Stella Green|29|140|190|29|9|32322|R|M
+Arnold Strolley|31|140|200|30|9|22423|R|M
+Chloe Grey|33|140|170|29|9|32332|R|M
+Ryder Staten|34|200|320|34|9|43223|R|M`;
+const elements={S:'Sangue',M:'Morte',C:'Conhecimento',E:'Energia',R:'Realidade',T:'Transmissão'},sizes={I:'Minúscula',P:'Pequena',M:'Média',G:'Grande',E:'Enorme',C:'Colossal'};
+const groups=[['Livro básico v1.1','base',BASE],['Sobrevivendo ao Horror','sah',SAH],['Arquivos Secretos 01 v1.2','as01',AS01],['Arquivos Secretos 02 v1.1','as02',AS02],['Arquivos Secretos 03 v1.1','as03',AS03],['Arquivos Secretos 04 v1.1','as04',AS04],['Arquivos Secretos 05 v1.1','as05',AS05],['Arquivos Secretos 06 v1.1','as06',AS06],['Arquivos Secretos 07','as07',AS07],['Arquivos Secretos 09 v1.1','as09',AS09]];
+return groups.flatMap(([source,prefix,rows])=>rows.split('\n').map((row,i)=>{
+ const [name,page,vd,pv,def,movement,attrs,el,size]=row.split('|');return {id:'threat-index-'+prefix+'-'+i,name,source:source+' · p. '+page,vd:Number(vd),pv:Number(pv),def:Number(def),movement:Number(movement),attributes:Object.fromEntries(['AGI','FOR','INT','PRE','VIG'].map((k,i)=>[k,Number(attrs[i])])),element:[...el].map(k=>elements[k]).join(' / '),size:sizes[size]||'',checks:{},partial:true,statsOnly:true};
+}));
+
+})();
 
 // Dados de jogo e resumos próprios; não inclui prosa ou ilustrações dos livros.
 // A biblioteca indica explicitamente quais fichas ainda precisam de conferência.
@@ -209,10 +620,29 @@ const OFFICIAL_THREATS=[
  stat('Médico',160,20,'Realidade','Média',[1,1,2,2,1],14,13,9,{'Percepção':[2,5],'Iniciativa':[1,0],'Fortitude':[1,5],'Reflexos':[1,0],'Vontade':[2,5],'Ciências':[2,5],'Medicina':[3,5]},{actions:[{name:'Tratar Ferimentos',kind:'Padrão',formula:'2d10+2',detail:'Recupera PV de si ou de um ser adjacente, uma vez por dia por ser.'}]}),
  stat('Investigador',159,40,'Realidade','Média',[2,1,2,1,2],68,18,9,{'Percepção':[2,5],'Iniciativa':[2,5],'Fortitude':[1,0],'Reflexos':[2,5],'Vontade':[1,5],'Crime':[2,5],'Diplomacia':[1,5],'Furtividade':[2,5],'Intuição':[1,5],'Investigação':[2,5]},{abilities:[{name:'Fonte de Informações',detail:'Com auxílio de investigador amistoso, +5 em uma ação de revisar caso por interlúdio, conforme disponibilidade.'}]})
 ];
+OFFICIAL_THREATS.push(...THREAT_INDEX.filter(x=>!OFFICIAL_THREATS.some(y=>y.name===x.name&&y.source===x.source)));
 function copyOfficialThreat(x){
  if(!x||!OFFICIAL_THREATS.includes(x))throw Error('Ameaça indisponível.');
  const skills={};for(const [n,[dice,bonus]] of Object.entries(x.checks)){const attr=SKILLS.find(([key])=>key===n)?.[1];if(!attr)continue;const training=bonus>=15?15:bonus>=10?10:bonus>=5?5:0;skills[n]={training,bonus:bonus-training,dice:dice-x.attributes[attr]};}
- return normalize({id:uid(),name:x.name,type:'Criatura',threatElement:x.element,threatSize:x.size,officialId:x.id,source:x.source,vd:x.vd,level:0,nex:0,progression:'separate',attributes:x.attributes,resources:{PV:{current:x.pv,max:x.pv}},defOther:x.def-10-x.attributes.AGI,movement:x.movement,senses:x.senses||'',presence:x.presence||'',resistance:x.resistance||'',vulnerability:x.vulnerability||'',mobility:x.mobility||'',skills,abilities:x.abilities||[],actions:x.actions||[],notes:'Ficha de referência parcial; confira as ações e exceções restantes em '+x.source+'.'});
+ return normalize({id:uid(),name:x.name,type:'Criatura',threatElement:x.element,threatSize:x.size,officialId:x.id,source:x.source,vd:x.vd,level:0,nex:0,progression:'separate',attributes:x.attributes,resources:{PV:{current:x.pv,max:x.pv}},defOther:x.def-10-x.attributes.AGI,movement:x.movement,senses:x.senses||'',presence:x.presence||'',resistance:x.resistance||'',vulnerability:x.vulnerability||'',mobility:x.mobility||'',skills,abilities:x.abilities||[],actions:x.actions||[],notes:(x.statsOnly?'Modelo de estatísticas: perícias, ações e habilidades ainda não cadastradas; confira a fonte antes de utilizar. ':'Ficha de referência parcial; confira as ações e exceções restantes. ')+x.source+'.'});
+}
+
+// Fontes associadas pelo próprio usuário, somente na sessão local.
+// Os PDFs nunca são enviados, armazenados no repositório ou incluídos nos backups.
+const SOURCE_BOOKS=[['base','Livro básico v1.1',330,8],['sah','Sobrevivendo ao Horror',226,1],['as01','Arquivos Secretos 01 v1.2',75,0],['as02','Arquivos Secretos 02 v1.1',111,0],['as03','Arquivos Secretos 03 v1.1',145,0],['as04','Arquivos Secretos 04 v1.1',82,0],['as05','Arquivos Secretos 05 v1.1',72,0],['as06','Arquivos Secretos 06 v1.1',84,0],['as07','Arquivos Secretos 07',97,0],['as09','Arquivos Secretos 09 v1.1',60,0],['as11','Arquivos Secretos 11 v1.0',105,0]];
+function sourceLocation(reference){
+ const s=String(reference||'');let book=SOURCE_BOOKS.find(b=>s.startsWith(b[1]));if(!book){const n=s.match(/Arquivos Secretos\s+(\d+)/i);if(n)book=SOURCE_BOOKS.find(b=>b[0]==='as'+n[1].padStart(2,'0'));}
+ if(!book)return null;
+ const m=s.match(/\bpp?\.\s*(\d+)/i),page=m?Number(m[1])+book[3]:1;return {id:book[0],name:book[1],page:Math.max(1,Math.min(book[2],page))};
+}
+function localSourceLibrary(){
+ const files=new Map();
+ const api={
+   attached:id=>files.has(id),
+   attach(id,file){if(!SOURCE_BOOKS.some(b=>b[0]===id)||!file||!(/\.pdf$/i.test(file.name)||file.type==='application/pdf'))throw Error('Selecione um PDF da edição indicada.');api.detach(id);files.set(id,URL.createObjectURL(file));},
+   detach(id){if(files.has(id)){URL.revokeObjectURL(files.get(id));files.delete(id);}},
+   open(reference){const loc=sourceLocation(reference);if(!loc||!files.has(loc.id))throw Error('Associe o PDF correspondente na aba Fontes.');return files.get(loc.id)+'#page='+loc.page;}
+ };return api;
 }
 
 const evEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -255,24 +685,26 @@ const field=(label,path,value,kind='text',extra='')=>`<label class="field"><span
 const area=(label,path,value)=>`<label class="field"><span>${label}</span><textarea data-path="${path}" rows="4">${e(value)}</textarea></label>`;
 const select=(label,path,value,options)=>`<label class="field"><span>${label}</span><select data-path="${path}">${options.map(x=>`<option value="${e(x)}" ${x===value?'selected':''}>${e(x)}</option>`).join('')}</select></label>`;
 function start(OBR=null){
-const root=$('#app'); let chars=[],active=null,tab='geral',view='local',query='',kind='Todos',skillQuery='',history=[],room={},connected=false,playerId='',status='Site · modo local',storageKey=STORE,notice='',lastRoll=null,sharedRoll=false,dt='',rollExtra=0,rollBonus=0,storageOk=true,pickerGroup='powers',pickerSearch='',pickerSource='',threatElement='',threatVD='';
+const sources=localSourceLibrary();const root=$('#app'); let chars=[],active=null,tab='geral',view='local',query='',kind='Todos',skillQuery='',history=[],room={},connected=false,playerId='',status='Site · modo local',storageKey=STORE,notice='',lastRoll=null,sharedRoll=false,dt='',rollExtra=0,rollBonus=0,storageOk=true,pickerGroup='powers',pickerSearch='',pickerSource='',threatElement='',threatVD='';
 const load=()=>{try{const d=JSON.parse(localStorage.getItem(storageKey)||'[]');chars=Array.isArray(d)?d.map(normalize):[];}catch{chars=[];storageOk=false;notice='Não foi possível ler o armazenamento. Exporte suas fichas antes de fechar.';} active=null;};
 const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(chars));storageOk=true;}catch{storageOk=false;notice='Falha ao salvar no navegador. Exporte um backup.';}updateHeader();};
 const selected=()=>chars.find(c=>c.id===active);
 const announce=(s)=>{notice=s;const n=$('#notice');if(n)n.textContent=s;};
 const guard=async fn=>{try{await fn();}catch(err){announce('Não foi possível concluir: '+(err?.message||err));}};
-const header=()=>`<header><div class="brand"><div class="mark">◈</div><div><div class="eyebrow">ORDEM PARANORMAL RPG · V0.6</div><h1>Arquivo Limiar</h1></div><div class="connection" id="connection"></div></div><nav>${btn('Meus personagens','home','','navbtn')}${btn('Área do Mestre','master','','navbtn')}${btn('Histórico','history','','navbtn')}${btn('Backup','backup','','navbtn')}${btn('Compêndio','catalog','','navbtn')}${connected?btn('Sala Owlbear','room','','navbtn'):''}${btn('Sincronização','sync','','navbtn')}</nav></header>`;
+const header=()=>`<header><div class="brand"><div class="mark">◈</div><div><div class="eyebrow">ORDEM PARANORMAL RPG · V0.7</div><h1>Arquivo Limiar</h1></div><div class="connection" id="connection"></div></div><nav>${btn('Meus personagens','home','','navbtn')}${btn('Área do Mestre','master','','navbtn')}${btn('Histórico','history','','navbtn')}${btn('Backup','backup','','navbtn')}${btn('Compêndio','catalog','','navbtn')}${btn('Fontes','sources','','navbtn')}${connected?btn('Sala Owlbear','room','','navbtn'):''}${btn('Sincronização','sync','','navbtn')}</nav></header>`;
 function updateHeader(){const n=$('#connection');if(n)n.innerHTML=`<span class="dot ${connected?'online':''}"></span>${e(status)}<small>${storageOk?'Salvo localmente':'Sem armazenamento'}</small>`;}
 function render(){root.innerHTML=header()+`<main id="main"></main><dialog id="sheet-picker" aria-labelledby="picker-title"></dialog><footer><span id="notice" role="status" aria-live="polite">${e(notice)}</span><span>PROJETO NÃO OFICIAL</span></footer><input type="file" id="import" accept=".json,application/json" hidden>`;updateHeader();renderMain();}
-function renderMain(){const m=$('#main');if(!m)return;if(['builder','catalog','sync'].includes(view)){m.innerHTML=advanced.render(view);return;}if(view==='master-official'){m.innerHTML=renderMaster();renderOfficial();return;}if(view==='history'){m.innerHTML=renderHistory();return;}if(view==='backup'){m.innerHTML=renderBackup();return;}if(view==='sheet'&&selected()){m.innerHTML=renderSheet(selected());return;}m.innerHTML=renderDirectory();renderCards();}
+function renderMain(){const m=$('#main');if(!m)return;if(['builder','catalog','sync'].includes(view)){m.innerHTML=advanced.render(view);return;}if(view==='master-official'){m.innerHTML=renderMaster();renderOfficial();return;}if(view==='sources'){m.innerHTML=renderSources();return;}if(view==='history'){m.innerHTML=renderHistory();return;}if(view==='backup'){m.innerHTML=renderBackup();return;}if(view==='sheet'&&selected()){m.innerHTML=renderSheet(selected());return;}m.innerHTML=renderDirectory();renderCards();}
 function renderDirectory(){if(view==='master-custom'||view==='master-npc')return renderMaster();const shared=view==='room';return `<div class="sectiontop"><div><div class="eyebrow">CENTRAL DE REGISTROS</div><h2>Meus personagens</h2></div>${btn('+ Nova ficha','new','','primary')}</div><div class="seg">${btn('Minhas fichas','local','',shared?'':'chosen')}${connected?btn('Sala do Owlbear','room','',shared?'chosen':''):''}</div>${connected?`<div class="buttonrow" style="margin-bottom:10px">${btn('Abrir ficha do token selecionado','open-token','','small')}</div>`:''}<div class="filters"><input id="search" type="search" placeholder="Buscar por nome, classe ou origem…" value="${e(query)}" aria-label="Buscar fichas"><select id="kind" aria-label="Tipo">${['Todos','Agente','Familiar','Invocação'].map(k=>`<option ${kind===k?'selected':''}>${k}</option>`)}</select></div><div class="subline" id="count"></div><div id="cards" class="cards"></div>${shared?`<p class="muted">Registros publicados são visíveis a quem estiver na sala. Importe uma cópia para editar. Não há sincronização automática entre cópias.</p>`:`<p class="muted">Seu arquivo é salvo neste navegador. Faça backups para trocar de dispositivo.</p>`}`;}
 
-function renderMaster(){const official=view==='master-official',npc=view==='master-npc';return `<div class="sectiontop"><div><div class="eyebrow">ARQUIVO DO MESTRE</div><h2>Área do Mestre</h2><p class="muted">Biblioteca de ameaças e fichas próprias.</p></div>${official?'':btn(npc?'+ Novo NPC':'+ Nova ameaça','new-master','','primary')}</div><div class="seg master-tabs">${[['master-official','Ameaças oficiais'],['master-custom','Minhas ameaças'],['master-npc','Meus NPCs']].map(([k,n])=>btn(n,k,'',view===k?'chosen':'')).join('')}</div><div class="master-filters"><input id="search" type="search" placeholder="Buscar por nome ou fonte..." aria-label="Pesquisar" value="${e(query)}">${official?`<select id="threat-element" aria-label="Elemento"><option value="">Todos os elementos</option>${['Sangue','Morte','Conhecimento','Energia','Medo','Realidade'].map(n=>`<option ${threatElement===n?'selected':''}>${n}</option>`).join('')}</select><input id="threat-vd" type="number" min="0" placeholder="VD exato" aria-label="VD" value="${e(threatVD)}">`:''}</div><div id="count" class="subline"></div><div id="cards" class="cards"></div>${official?'<p class="muted">Acervo inicial parcial, com dados de jogo conferidos e resumos próprios. Consulte a fonte para ações e exceções ainda ausentes. As cópias são editáveis e não modificam o original.</p>':'<p class="muted">Fichas privadas, salvas neste navegador.</p>'}`;}
-function renderOfficial(){const rows=OFFICIAL_THREATS.filter(x=>(!threatElement||x.element.includes(threatElement))&&(!threatVD||x.vd===Number(threatVD))&&fold(x.name+' '+x.source+' '+x.element).includes(fold(query)));$('#count').textContent=rows.length+' referência(s)';$('#cards').innerHTML=rows.map(x=>`<article class="entry official-card"><div class="eyebrow">${e(x.element)} · VD ${x.vd}</div><h3>${e(x.name)}</h3><p>${e(x.source)} · ${e(x.size)}</p><div class="mini">PV ${x.pv} · DEF ${x.def} · ${x.movement} m</div><details><summary>Consultar ficha</summary><p>${Object.entries(x.attributes).map(([k,v])=>k+' '+v).join(' · ')}</p><p>${e(x.presence||'')}</p><p>${e(x.resistance||'')} ${x.vulnerability?' · Vulnerável a '+e(x.vulnerability):''}</p>${(x.abilities||[]).map(a=>`<p><b>${e(a.name)}</b> — ${e(a.detail)}</p>`).join('')}${(x.actions||[]).map(a=>`<p><b>${e(a.name)}</b> — ${e(a.detail)} ${e(a.formula||'')}</p>`).join('')}</details><p class="muted">Referência parcial</p>${btn('Criar cópia editável','copy-threat',`data-id="${e(x.id)}"`,'primary')}</article>`).join('')||'<div class="empty">Nenhuma ameaça encontrada.</div>';}
+function sourceBtn(ref){const loc=sourceLocation(ref);return loc?btn('Consultar PDF local','source-open',`data-reference="${e(ref)}"`,'small'):'';}
+function renderSources(){return `<div class="sectiontop"><div><div class="eyebrow">REFERÊNCIAS LOCAIS</div><h2>Fontes</h2></div></div><p class="muted">Associe os seus próprios PDFs. Eles ficam no navegador durante esta sessão; não são enviados nem copiados ao backup. A consulta usa a página impressa e o deslocamento da edição indicada.</p><div class="cards">${SOURCE_BOOKS.map(([id,name,pages])=>`<article class="entry"><h3>${e(name)}</h3><p>${pages} páginas · ${sources.attached(id)?'PDF associado nesta sessão':'PDF não associado'}</p><label class="field">Selecionar PDF<input type="file" accept=".pdf,application/pdf" data-source-id="${id}"></label>${sources.attached(id)?btn('Desassociar','source-detach',`data-id="${id}"`,'small'):''}</article>`).join('')}</div>`;}
+function renderMaster(){const official=view==='master-official',npc=view==='master-npc';return `<div class="sectiontop"><div><div class="eyebrow">ARQUIVO DO MESTRE</div><h2>Área do Mestre</h2><p class="muted">Biblioteca de ameaças e fichas próprias.</p></div>${official?'':btn(npc?'+ Novo NPC':'+ Nova ameaça','new-master','','primary')}</div><div class="seg master-tabs">${[['master-official','Ameaças oficiais'],['master-custom','Minhas ameaças'],['master-npc','Meus NPCs']].map(([k,n])=>btn(n,k,'',view===k?'chosen':'')).join('')}</div><div class="master-filters"><input id="search" type="search" placeholder="Buscar por nome ou fonte..." aria-label="Pesquisar" value="${e(query)}">${official?`<select id="threat-element" aria-label="Elemento"><option value="">Todos os elementos</option>${['Sangue','Morte','Conhecimento','Energia','Medo','Transmissão','Realidade'].map(n=>`<option ${threatElement===n?'selected':''}>${n}</option>`).join('')}</select><input id="threat-vd" type="number" min="0" placeholder="VD exato" aria-label="VD" value="${e(threatVD)}">`:''}</div><div id="count" class="subline"></div><div id="cards" class="cards"></div>${official?'<p class="muted">Acervo de referência parcial, com dados de jogo e resumos próprios. Consulte a fonte para ações e exceções ainda ausentes. As cópias são editáveis e não modificam o original.</p>':'<p class="muted">Fichas privadas, salvas neste navegador.</p>'}`;}
+function renderOfficial(){const rows=OFFICIAL_THREATS.filter(x=>(!threatElement||x.element.includes(threatElement))&&(!threatVD||x.vd===Number(threatVD))&&fold(x.name+' '+x.source+' '+x.element).includes(fold(query)));$('#count').textContent=rows.length+' referência(s)';$('#cards').innerHTML=rows.map(x=>`<article class="entry official-card"><div class="eyebrow">${e(x.element)} · VD ${x.vd}</div><h3>${e(x.name)}</h3><p>${e(x.source)} · ${e(x.size)}</p><div class="mini">PV ${x.pv} · DEF ${x.def} · ${x.movement} m</div><details><summary>Consultar ficha</summary><p>${Object.entries(x.attributes).map(([k,v])=>k+' '+v).join(' · ')}</p><p>${e(x.presence||'')}</p><p>${e(x.resistance||'')} ${x.vulnerability?' · Vulnerável a '+e(x.vulnerability):''}</p>${(x.abilities||[]).map(a=>`<p><b>${e(a.name)}</b> — ${e(a.detail)}</p>`).join('')}${(x.actions||[]).map(a=>`<p><b>${e(a.name)}</b> — ${e(a.detail)} ${e(a.formula||'')}</p>`).join('')}</details><p class="muted">${x.statsOnly?'Estatísticas-base · confira perícias, ações e habilidades na fonte':'Referência parcial'}</p>${sourceBtn(x.source)}${btn('Criar cópia editável','copy-threat',`data-id="${e(x.id)}"`,'primary')}</article>`).join('')||'<div class="empty">Nenhuma ameaça encontrada.</div>';}
 function threatPanel(c){return `<div class="grid2">${field('Nome','name',c.name)}${select('Tipo','type',c.type,['Criatura','Animal','NPC'])}${field('VD','vd',c.vd,'number','min="0"')}${field('Elemento / tipo','threatElement',c.threatElement)}${field('Tamanho','threatSize',c.threatSize)}${field('Defesa: modificador (10 + AGI + mod.)','defOther',c.defOther,'number')}${field('Deslocamento (m)','movement',c.movement,'number','min="0"')}${field('Fonte','source',c.source)}</div>${area('Sentidos','senses',c.senses)}${area('Presença perturbadora','presence',c.presence)}${area('Resistências e imunidades','resistance',c.resistance)}${area('Vulnerabilidades','vulnerability',c.vulnerability)}${area('Outros deslocamentos','mobility',c.mobility)}<p class="muted">PV, atributos, testes e ações são editáveis. Metade dos PV: ${Math.floor(c.resources.PV.max/2)}.</p>`;}
-function recordDetail(c,v,key,i){const meta=v.ritualMeta||{};return `<div class="record-detail"><p>${e(v.detail||'Sem descrição cadastrada.')}</p>${v.source?`<small class="muted">${e(v.source)}</small>`:''}${v.affinityDetail?`<p><b>Afinidade:</b> ${e(v.affinityDetail)}</p>`:''}${v.kind==='Ritual'?`<dl class="ritual-meta">${[['Execução','execution'],['Alcance','range'],['Alvo / área','target'],['Duração','duration'],['Resistência','resistance']].filter(([,k])=>meta[k]).map(([n,k])=>`<div><dt>${n}</dt><dd>${e(meta[k])}</dd></div>`).join('')}</dl>${v.verified?ritualOptions(c,v).map(o=>`<details class="ritual-version"><summary>${e(o.name)} · ${o.cost} ${c.mode==='PD'?'PD':'PE'}</summary><p>${e(o.detail)}</p>${o.issues.length?`<p class="muted">${e(o.issues.join('; '))}</p>`:''}${btn('Gastar custo','ritual-spend',`data-index="${i}" data-variant="${e(o.name)}" ${o.issues.length?'disabled':''}`,'small')}</details>`).join(''):'<p class="muted">Variantes ou custos ainda não conferidos. Use o registro manual.</p>'}`:''}${key==='items'?`<label class="check"><input type="checkbox" data-path="items.${i}.equipped" ${v.equipped?'checked':''}> Equipado</label>`:''}</div>`;}
+function recordDetail(c,v,key,i){const meta=v.ritualMeta||{};return `<div class="record-detail">${v.indexedCost&&!v.verified?'<p class="muted">Custos indexados; confirme o efeito e requisitos completos na fonte.</p>':''}<p>${e(v.detail||'Sem descrição cadastrada.')}</p>${v.source?`<small class="muted">${e(v.source)}</small>${sourceBtn(v.source)}`:''}${v.affinityDetail?`<p><b>Afinidade:</b> ${e(v.affinityDetail)}</p>`:''}${v.kind==='Ritual'?`<dl class="ritual-meta">${[['Execução','execution'],['Alcance','range'],['Alvo / área','target'],['Duração','duration'],['Resistência','resistance']].filter(([,k])=>meta[k]).map(([n,k])=>`<div><dt>${n}</dt><dd>${e(meta[k])}</dd></div>`).join('')}</dl>${(v.verified||v.indexedCost)?ritualOptions(c,v).map(o=>`<details class="ritual-version"><summary>${e(o.name)} · ${o.cost} ${c.mode==='PD'?'PD':'PE'}</summary><p>${e(o.detail)}</p>${o.issues.length?`<p class="muted">${e(o.issues.join('; '))}</p>`:''}${btn('Gastar custo','ritual-spend',`data-index="${i}" data-variant="${e(o.name)}" ${o.issues.length?'disabled':''}`,'small')}</details>`).join(''):'<p class="muted">Variantes ou custos ainda não conferidos. Use o registro manual.</p>'}`:''}${key==='items'?`<label class="check"><input type="checkbox" data-path="items.${i}.equipped" ${v.equipped?'checked':''}> Equipado</label>`:''}</div>`;}
 function openPicker(group){pickerGroup=group;pickerSearch='';pickerSource='';const d=$('#sheet-picker');if(!d)return;const choices=advanced.catalog().filter(x=>catalogMatches(x,group));d.innerHTML=`<div class="picker-head"><div><div class="eyebrow">COMPÊNDIO DA FICHA</div><h2 id="picker-title">${group==='rituals'?'Adicionar rituais':group==='items'?'Adicionar itens':'Adicionar poderes'}</h2></div>${btn('Fechar ×','picker-close','','quiet')}</div><div class="picker-filters"><input type="search" id="picker-search" placeholder="Pesquisar..." aria-label="Pesquisar no compêndio"><select id="picker-source" aria-label="Filtrar fonte"><option value="">Todas as fontes</option>${[...new Set(choices.map(x=>x.source.split(' · ')[0]))].sort().map(n=>`<option value="${e(n)}">${e(n)}</option>`).join('')}</select></div><div id="picker-rows"></div>`;renderPickerRows();d.showModal();}
-function renderPickerRows(){const holder=$('#picker-rows'),c=selected();if(!holder||!c)return;const all=advanced.catalog().filter(x=>catalogMatches(x,pickerGroup)&&(!pickerSource||x.source.split(' · ')[0]===pickerSource)&&fold(x.name+' '+(x.element||'')+' '+x.source).includes(fold(pickerSearch)));holder.innerHTML=`<p class="subline">${all.length} resultado(s) · ${c.evolution.autoEffects?'Efeitos reconhecidos automáticos':'Efeitos manuais (ative na Evolução)'}</p>`+all.map(x=>{const issues=requirementsFor(c,x),list=x.kind==='Item'?c.items:c.abilities,added=x.kind!=='Item'&&!x.repeatable&&list.some(a=>a.catalogId===x.id||(a.name===x.name&&a.kind===x.kind));return `<article class="entry picker-entry"><div class="eyebrow">${e([x.kind,x.element,x.circle?x.circle+'º círculo':''].filter(Boolean).join(' · '))}</div><div class="sectiontop compact"><h3>${e(x.name)}</h3>${btn(added?'Adicionado ✓':'Adicionar +','picker-add',`data-id="${e(x.id)}" ${added||issues.length?'disabled':''}`,'primary small')}</div><p class="muted">${e(x.source)}${x.review?' · Conferência necessária':''}</p><details><summary>Descrição e requisitos</summary><p>${e(x.detail)}</p>${x.affinityDetail?`<p><b>Afinidade:</b> ${e(x.affinityDetail)}</p>`:''}${Object.entries(x.ritualMeta||{}).map(([k,v])=>`<p>${e(({execution:'Execução',range:'Alcance',target:'Alvo',duration:'Duração',resistance:'Resistência'})[k]||k)}: ${e(v)}</p>`).join('')}${(x.variants||[]).map(v=>`<p><b>${e(v.name)} · ${v.cost} PE/PD</b> — ${e(v.detail)} ${v.minCircle?'Requer '+v.minCircle+'º círculo.':''} ${v.affinity?'Requer afinidade.':''}</p>`).join('')}${issues.length?`<p class="muted">Requisitos pendentes: ${e(issues.join('; '))}</p>`:''}</details></article>`;}).join('')||'<div class="empty">Nenhum resultado.</div>';}
+function renderPickerRows(){const holder=$('#picker-rows'),c=selected();if(!holder||!c)return;const all=advanced.catalog().filter(x=>catalogMatches(x,pickerGroup)&&(!pickerSource||x.source.split(' · ')[0]===pickerSource)&&fold(x.name+' '+(x.element||'')+' '+x.source).includes(fold(pickerSearch)));holder.innerHTML=`<p class="subline">${all.length} resultado(s) · ${c.evolution.autoEffects?'Efeitos reconhecidos automáticos':'Efeitos manuais (ative na Evolução)'}</p>`+all.map(x=>{const issues=requirementsFor(c,x),list=x.kind==='Item'?c.items:c.abilities,added=x.kind!=='Item'&&!x.repeatable&&list.some(a=>a.catalogId===x.id||(a.name===x.name&&a.kind===x.kind));return `<article class="entry picker-entry"><div class="eyebrow">${e([x.kind,x.element,x.circle?x.circle+'º círculo':''].filter(Boolean).join(' · '))}</div><div class="sectiontop compact"><h3>${e(x.name)}</h3>${btn(added?'Adicionado ✓':'Adicionar +','picker-add',`data-id="${e(x.id)}" ${added||issues.length?'disabled':''}`,'primary small')}</div><p class="muted">${e(x.source)}${x.review?' · Conferência necessária':''}</p>${sourceBtn(x.source)}<details><summary>Descrição e requisitos</summary><p>${e(x.detail)}</p>${x.affinityDetail?`<p><b>Afinidade:</b> ${e(x.affinityDetail)}</p>`:''}${Object.entries(x.ritualMeta||{}).map(([k,v])=>`<p>${e(({execution:'Execução',range:'Alcance',target:'Alvo',duration:'Duração',resistance:'Resistência'})[k]||k)}: ${e(v)}</p>`).join('')}${(x.variants||[]).map(v=>`<p><b>${e(v.name)} · ${v.cost} PE/PD</b> — ${e(v.detail)} ${v.minCircle?'Requer '+v.minCircle+'º círculo.':''} ${v.affinity?'Requer afinidade.':''}</p>`).join('')}${issues.length?`<p class="muted">Requisitos pendentes: ${e(issues.join('; '))}</p>`:''}</details></article>`;}).join('')||'<div class="empty">Nenhum resultado.</div>';}
 
 function roomEntries(){return Object.entries(room).filter(([k,v])=>k.startsWith(NS)&&v&&typeof v==='object'&&v.sheet&&typeof v.sheet.name==='string').map(([key,v])=>({key,owner:v.owner,sheet:normalize(v.sheet)}));}
 function renderCards(){const holder=$('#cards');if(!holder)return;let shared=view==='room';let rows=shared?roomEntries():chars.map(sheet=>({key:sheet.id,sheet}));rows=rows.filter(({sheet:c})=>(shared||view==='master-custom'&&['Criatura','Animal'].includes(c.type)||view==='master-npc'&&c.type==='NPC'||view==='local'&&['Agente','Familiar','Invocação'].includes(c.type))&&(kind==='Todos'||c.type===kind)&&fold([c.name,c.className,c.origin,c.path,c.type].join(' ')).includes(fold(query)));$('#count').textContent=`${rows.length} registro${rows.length===1?'':'s'} · ${shared?'Compartilhados':'Locais'}`;if(shared&&!connected){holder.innerHTML=`<div class="empty"><div>◌</div><h3>Sala indisponível</h3><p>Abra a extensão dentro do Owlbear para acessar os registros da mesa.</p></div>`;return;}
@@ -304,10 +736,10 @@ function showRoll(label,result){const c=selected();const r={name:c?.name||'Dados
 function rollCheck(label,a,t,b,extra){const r=checkRoll(a,t,b+rollBonus,extra+rollExtra,dt===''?null:num(dt));showRoll(label,{total:r.total,detail:`[${r.dice.join(', ')}] → ${r.chosen} (${r.lowest?'menor':'maior'}) ${signed(r.modifier)}`,verdict:r.automatic?'20 natural · sucesso automático':r.success===null?'':r.success?`Sucesso · DT ${dt}`:`Falha · DT ${dt}`});}
 function updatePath(c,path,input){const parts=path.split('.');let target=c;for(const p of parts.slice(0,-1)){if(!Object.hasOwn(target,p))return;target=target[p];}const key=parts.at(-1);if(!Object.hasOwn(target,key))return;const current=target[key];const low=input.min!=null&&input.min!==''?Number(input.min):-999;const high=input.max!=null&&input.max!==''?Number(input.max):99999;target[key]=typeof current==='boolean'?input.checked:typeof current==='number'?(path.startsWith('items.')&&path.endsWith('.cost')?Math.max(low,Math.min(high,Number(input.value)||0)):num(input.value,low,high)):input.value.slice(0,input.tagName==='TEXTAREA'?20000:200);if(typeof current==='number')input.value=target[key];if(c.progression==='linked'&&(path==='level'||path==='nex'||path==='progression')){if(path==='nex')c.level=c.nex>=99?20:Math.max(1,Math.floor(c.nex/5));else c.level=Math.max(1,Math.min(20,c.level));c.nex=c.level===20?99:c.level*5;}if(path==='name'&&!target[key].trim())target[key]='Sem nome';if(/^(level|nex|progression|mode|className|affinity|type)$/.test(path)||path.startsWith('attributes.')||path.startsWith('abilities.')||path.startsWith('items.')||path.startsWith('actions.'))refreshDerived(c);save();}
 root.addEventListener('input',ev=>{const el=ev.target;advanced.onInput(el);if(el.id==='search'){query=el.value;view==='master-official'?renderOfficial():renderCards();}if(el.id==='picker-search'){pickerSearch=el.value;renderPickerRows();}if(el.id==='threat-vd'){threatVD=el.value;renderOfficial();}if(el.id==='skill-search'){skillQuery=el.value;$('#skillrows').innerHTML=skills(selected());}if(el.id==='dt')dt=el.value;if(el.id==='extra')rollExtra=num(el.value,-30,30);if(el.id==='bonus')rollBonus=num(el.value);});
-root.addEventListener('change',ev=>{const el=ev.target,c=selected();if(el.dataset.build||['adv-filter','adv-target','adv-source','packfile'].includes(el.id)){guard(()=>advanced.onChange(el));return;}if(el.id==='kind'){kind=el.value;renderCards();return;}if(el.id==='picker-source'){pickerSource=el.value;renderPickerRows();return;}if(el.id==='threat-element'){threatElement=el.value;renderOfficial();return;}if(el.id==='share-roll'){sharedRoll=el.checked;return;}if(el.id==='import'){guard(async()=>{const f=el.files[0];if(!f)return;if(f.size>5*1024*1024)throw Error('Arquivo maior que 5 MB.');const list=parseBackup(await f.text());if(chars.length+list.length>200)throw Error('Limite local de 200 fichas.');chars.push(...list.map(x=>({...x,id:uid()})));save();goto('local');announce(`${list.length} ficha(s) importada(s).`);});return;}
+root.addEventListener('change',ev=>{const el=ev.target,c=selected();if(el.dataset.sourceId){guard(()=>{sources.attach(el.dataset.sourceId,el.files[0]);renderMain();announce('PDF associado localmente.');});return;}if(el.dataset.build||['adv-filter','adv-target','adv-source','packfile'].includes(el.id)){guard(()=>advanced.onChange(el));return;}if(el.id==='kind'){kind=el.value;renderCards();return;}if(el.id==='picker-source'){pickerSource=el.value;renderPickerRows();return;}if(el.id==='threat-element'){threatElement=el.value;renderOfficial();return;}if(el.id==='share-roll'){sharedRoll=el.checked;return;}if(el.id==='import'){guard(async()=>{const f=el.files[0];if(!f)return;if(f.size>5*1024*1024)throw Error('Arquivo maior que 5 MB.');const list=parseBackup(await f.text());if(chars.length+list.length>200)throw Error('Limite local de 200 fichas.');chars.push(...list.map(x=>({...x,id:uid()})));save();goto('local');announce(`${list.length} ficha(s) importada(s).`);});return;}
 if(c&&(el.dataset.evoField||el.dataset.affpower!==undefined)){guard(()=>evo.change(el,c));return;}if(c&&el.dataset.path){updatePath(c,el.dataset.path,el); // Avoid replacing controls while tabbing; refresh on affected values only.
 if((['level','nex','progression','className','affinity'].includes(el.dataset.path)||((c.evolution.autoResources||c.evolution.autoEffects)&&/^(attributes|abilities|items|actions)\./.test(el.dataset.path)))||el.dataset.path==='mode'||el.dataset.path==='type'||el.dataset.path==='capacity'){renderMain();}else{const h=$('.sectiontop h2');if(h)h.textContent=c.name;const summary=$('#sheet-summary');if(summary)summary.textContent=['Criatura','Animal'].includes(c.type)?'VD '+c.vd+' · '+(c.threatElement||'Elemento livre'):`${c.className||'Classe livre'} · NEX ${c.nex}% · Nível ${c.level}`;const def=$('.def strong');if(def)def.textContent=defense(c);if(el.dataset.path.startsWith('resources.')){const k=el.dataset.path.split('.')[1],r=el.closest('.resource');if(r){$('small',r).textContent=`${c.resources[k].current}/${c.resources[k].max}`;$('i',r).style.width=(c.resources[k].max?Math.min(100,c.resources[k].current/c.resources[k].max*100):0)+'%';}}if(el.dataset.path.startsWith('skills.')){const row=el.closest('.skillrow'),s=el.dataset.path.split('.')[1],meta=SKILLS.find(x=>x[0]===s),v=c.skills[s];if(row&&meta){$('small',row).textContent=`${meta[1]} ${c.attributes[meta[1]]} · ${signed(v.training+v.bonus+exposureSkill(c,s).bonus-(meta[3]?c.loadPenalty:0))}`;$('button',row).disabled=!!meta[2]&&!v.training&&!exposureSkill(c,s).allow&&!['Criatura','Animal'].includes(c.type);}}if(el.dataset.path.startsWith('attributes.')||el.dataset.path==='loadPenalty'){const sr=$('#skillrows');if(sr)sr.innerHTML=skills(c);}if(el.dataset.path.endsWith('.formula')||el.dataset.path.endsWith('.cost')){const row=el.closest('.entry');if(row){const [key,i]=el.dataset.path.split('.'),entry=c[key][i];const roll=$('[data-action="entry-roll"]',row),cost=$('[data-action="entry-cost"]',row);if(roll)roll.disabled=!entry.formula;if(cost)cost.disabled=!entry.cost;const stat=$('.stat strong');if(stat)stat.textContent=`${c.items.reduce((a,v)=>a+v.cost,0)} / ${c.capacity}`;}}}}});
-root.addEventListener('click',ev=>{const eb=ev.target.closest('button[data-evo]');if(eb){if(selected())guard(()=>evo.click(eb,selected()));return;}const adv=ev.target.closest('button[data-adv]');if(adv){guard(()=>advanced.click(adv));return;}const b=ev.target.closest('button[data-action]');if(!b||b.disabled)return;const {action:a,key:k,id,index}=b.dataset,c=selected();guard(async()=>{switch(a){case'home':case'local':goto('local');break;case'master':case'master-official':goto('master-official');break;case'master-custom':case'master-npc':goto(a);break;case'new-master':{if(chars.length>=200)throw Error('Limite de fichas.');const npc=view==='master-npc',v=fresh(npc?'Novo NPC':'Nova ameaça');v.type=npc?'NPC':'Criatura';v.progression='separate';v.level=0;v.nex=0;chars.push(v);save();open(v);break;}case'copy-threat':{if(chars.length>=200)throw Error('Limite de fichas.');const v=copyOfficialThreat(OFFICIAL_THREATS.find(x=>x.id===id));chars.push(v);save();open(v);break;}case'picker-open':if(c)openPicker(k);break;case'picker-close':$('#sheet-picker')?.close();break;case'picker-add':{if(!c)break;const x=advanced.catalog().find(v=>v.id===id);if(!x||!catalogMatches(x,pickerGroup))throw Error('Registro indisponível.');if(x.review&&!confirm('Registro de referência parcial. Confirme as regras com o livro antes de adicionar.'))break;insertCatalogRecord(c,x);save();renderMain();renderPickerRows();announce('Registro adicionado à ficha.');break;}case'ritual-spend':{if(c){const v=c.abilities[Number(index)];spendRitual(c,v,b.dataset.variant);save();renderMain();announce('Custo aplicado.');}break;}case'room':goto('room');break;case'history':goto('history');break;case'backup':goto('backup');break;case'new':if(chars.length>=200)throw Error('Limite de 200 fichas.');advanced.reset();goto('builder');break;case'catalog':goto('catalog');break;case'sync':goto('sync');break;case'open':{const v=chars.find(x=>x.id===id);if(v)open(v);break;}case'tab':tab=k;renderMain();break;case'duplicate':if(c){if(chars.length>=200)throw Error('Limite de 200 fichas.');const v=normalize({...c,id:uid(),name:c.name+' (cópia)'});chars.push(v);save();open(v);}break;case'delete':if(c&&confirm(`Excluir ${c.name} deste navegador?`)){chars=chars.filter(x=>x.id!==c.id);save();goto(['Criatura','Animal'].includes(c.type)?'master-custom':c.type==='NPC'?'master-npc':'local');}break;case'export-one':if(c)download([c]);break;case'export-all':download(chars);break;case'import':$('#import').click();break;case'clear-history':history=[];renderMain();break;case'resource':if(c){const r=c.resources[k];r.current=num(r.current+Number(b.dataset.delta),0,r.max>0?r.max:99999);save();const n=b.closest('.resource');n.outerHTML=resource(c,k);}break;case'attr-roll':if(c)rollCheck(ATTR[k],c.attributes[k],0,0,0);break;case'skill-roll':if(c){const meta=SKILLS.find(x=>x[0]===k),v=c.skills[k];const ex=exposureSkill(c,k);if(meta[2]&&!v.training&&!ex.allow&&!['Criatura','Animal'].includes(c.type))throw Error('Perícia exige treinamento.');rollCheck(k,c.attributes[meta[1]],v.training,v.bonus+ex.bonus-(meta[3]?c.loadPenalty:0),v.dice+ex.dice);}break;case'formula':{const f=$('#formula').value;showRoll(f,formulaRoll(f));break;}case'add-row':if(c&&c[k].length<200){c[k].push({id:uid(),name:'',kind:b.dataset.kind||'',source:'',detail:'',cost:0,formula:'',equipped:false});save();renderMain();}break;case'remove-row':if(c&&confirm('Excluir este registro?')){c[k].splice(Number(index),1);refreshDerived(c);save();renderMain();}break;case'entry-roll':if(c){const x=c[k][Number(index)];showRoll(x.name||'Ação',formulaRoll(x.formula));}break;case'entry-cost':if(c){const x=c[k][Number(index)],r=c.resources[c.mode==='PD'?'PD':'PE'];if(r.current<x.cost)throw Error('Recurso insuficiente.');r.current-=x.cost;save();renderMain();announce('Custo aplicado.');}break;
+root.addEventListener('click',ev=>{const eb=ev.target.closest('button[data-evo]');if(eb){if(selected())guard(()=>evo.click(eb,selected()));return;}const adv=ev.target.closest('button[data-adv]');if(adv){guard(()=>advanced.click(adv));return;}const b=ev.target.closest('button[data-action]');if(!b||b.disabled)return;const {action:a,key:k,id,index}=b.dataset,c=selected();guard(async()=>{switch(a){case'sources':goto('sources');break;case'source-detach':sources.detach(id);renderMain();break;case'source-open':{const ref=b.dataset.reference,loc=sourceLocation(ref);if(!loc||!sources.attached(loc.id)){if(confirm('PDF não associado. Abrir a aba Fontes?'))goto('sources');break;}window.open(sources.open(ref),'_blank','noopener,noreferrer');break;}case'home':case'local':goto('local');break;case'master':case'master-official':goto('master-official');break;case'master-custom':case'master-npc':goto(a);break;case'new-master':{if(chars.length>=200)throw Error('Limite de fichas.');const npc=view==='master-npc',v=fresh(npc?'Novo NPC':'Nova ameaça');v.type=npc?'NPC':'Criatura';v.progression='separate';v.level=0;v.nex=0;chars.push(v);save();open(v);break;}case'copy-threat':{if(chars.length>=200)throw Error('Limite de fichas.');const v=copyOfficialThreat(OFFICIAL_THREATS.find(x=>x.id===id));chars.push(v);save();open(v);break;}case'picker-open':if(c)openPicker(k);break;case'picker-close':$('#sheet-picker')?.close();break;case'picker-add':{if(!c)break;const x=advanced.catalog().find(v=>v.id===id);if(!x||!catalogMatches(x,pickerGroup))throw Error('Registro indisponível.');if(x.review&&!confirm('Registro de referência parcial. Confirme as regras com o livro antes de adicionar.'))break;insertCatalogRecord(c,x);save();renderMain();renderPickerRows();announce('Registro adicionado à ficha.');break;}case'ritual-spend':{if(c){const v=c.abilities[Number(index)];spendRitual(c,v,b.dataset.variant);save();renderMain();announce('Custo aplicado.');}break;}case'room':goto('room');break;case'history':goto('history');break;case'backup':goto('backup');break;case'new':if(chars.length>=200)throw Error('Limite de 200 fichas.');advanced.reset();goto('builder');break;case'catalog':goto('catalog');break;case'sync':goto('sync');break;case'open':{const v=chars.find(x=>x.id===id);if(v)open(v);break;}case'tab':tab=k;renderMain();break;case'duplicate':if(c){if(chars.length>=200)throw Error('Limite de 200 fichas.');const v=normalize({...c,id:uid(),name:c.name+' (cópia)'});chars.push(v);save();open(v);}break;case'delete':if(c&&confirm(`Excluir ${c.name} deste navegador?`)){chars=chars.filter(x=>x.id!==c.id);save();goto(['Criatura','Animal'].includes(c.type)?'master-custom':c.type==='NPC'?'master-npc':'local');}break;case'export-one':if(c)download([c]);break;case'export-all':download(chars);break;case'import':$('#import').click();break;case'clear-history':history=[];renderMain();break;case'resource':if(c){const r=c.resources[k];r.current=num(r.current+Number(b.dataset.delta),0,r.max>0?r.max:99999);save();const n=b.closest('.resource');n.outerHTML=resource(c,k);}break;case'attr-roll':if(c)rollCheck(ATTR[k],c.attributes[k],0,0,0);break;case'skill-roll':if(c){const meta=SKILLS.find(x=>x[0]===k),v=c.skills[k];const ex=exposureSkill(c,k);if(meta[2]&&!v.training&&!ex.allow&&!['Criatura','Animal'].includes(c.type))throw Error('Perícia exige treinamento.');rollCheck(k,c.attributes[meta[1]],v.training,v.bonus+ex.bonus-(meta[3]?c.loadPenalty:0),v.dice+ex.dice);}break;case'formula':{const f=$('#formula').value;showRoll(f,formulaRoll(f));break;}case'add-row':if(c&&c[k].length<200){c[k].push({id:uid(),name:'',kind:b.dataset.kind||'',source:'',detail:'',cost:0,formula:'',equipped:false});save();renderMain();}break;case'remove-row':if(c&&confirm('Excluir este registro?')){c[k].splice(Number(index),1);refreshDerived(c);save();renderMain();}break;case'entry-roll':if(c){const x=c[k][Number(index)];showRoll(x.name||'Ação',formulaRoll(x.formula));}break;case'entry-cost':if(c){const x=c[k][Number(index)],r=c.resources[c.mode==='PD'?'PD':'PE'];if(r.current<x.cost)throw Error('Recurso insuficiente.');r.current-=x.cost;save();renderMain();announce('Custo aplicado.');}break;
 case'publish':if(c&&connected){if(!confirm('Publicar esta ficha para todos na sala? Itens, poderes e descrições ficarão visíveis; conceito e notas não serão enviados.'))break;const key=NS+playerId+'/'+c.id;const payload={owner:playerId,sheet:publicCopy(c)};const latest=await OBR.room.getMetadata();const next={...latest,[key]:payload};if(new TextEncoder().encode(JSON.stringify(next)).length>14500)throw Error('Limite de metadados da sala. Reduza o conteúdo ou retire registros.');await OBR.room.setMetadata({[key]:payload});room=await OBR.room.getMetadata();announce('Registro publicado. Publique novamente após alterações.');}break;
 case'copy-room':{const entry=roomEntries().find(x=>x.key===k);if(!entry)throw Error('Registro indisponível.');if(chars.length>=200)throw Error('Limite de 200 fichas.');const v=normalize({...entry.sheet,id:uid()});chars.push(v);save();open(v);announce('Cópia local criada.');break;}
 case'unpublish':{const record=room[k];if(connected&&record?.owner===playerId&&confirm('Retirar este registro da sala?')){await OBR.room.setMetadata({[k]:null});room=await OBR.room.getMetadata();renderCards();announce('Registro retirado.');}break;}
