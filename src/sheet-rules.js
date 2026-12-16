@@ -108,7 +108,7 @@ export function syncPathPowers(c,catalog,uid){
  c.abilities=c.abilities.filter(a=>!a.autoPath||eligible.has(a.slot)&&a.catalogId===entry?.id);
  for(const [slot,l] of eligible){
   const data=pathPower(c.path,l),old=c.abilities.find(a=>a.slot===slot)||c.abilities.find(a=>!a.slot&&a.name===data.name&&a.kind==='Trilha');
-  if(old){if(old.autoPath||old.name.startsWith(c.path+' · ')||old.name===data.name){if(old.name!==data.name||!old.detail||/consulte|selecione/i.test(old.detail))Object.assign(old,data);old.autoPath=true;old.catalogId=entry.id;old.slot=slot;}continue;}
+  if(old){if(old.autoPath||old.name.startsWith(c.path+' · ')||old.name===data.name){if(old.name!==data.name||!old.detail||/consulte|selecione/i.test(old.detail)||['Aumenta alcance ou área ao pagar custo adicional.','Permite acelerar uma conjuração mediante custo adicional.','Ritual extra ao liberar cada círculo.','+5 à DT de resistência dos rituais.','Presença aumenta o teto de gasto para conjurações, sem alterar a DT.'].includes(old.detail))Object.assign(old,data);for(const [k,v] of Object.entries(data))if(old[k]===undefined)old[k]=v;old.autoPath=true;old.catalogId=entry.id;old.slot=slot;}continue;}
   if(c.abilities.length<200)c.abilities.push({id:uid(),...data,kind:'Trilha',slot,catalogId:entry.id,autoPath:true,active:true});
  }
 }
