@@ -41,3 +41,25 @@ for(const [circle,sets] of [[1,{Conhecimento:'Amaldiçoar Arma|Compreensão Para
 entries.push({id:'extra-'+entries.length,name:'Exorcista',kind:'Trilha',source:SAH+' · p. 27',requirements:{className:'Ocultista'},review:true,detail:'Consulte as habilidades da trilha por marco.'});power('Traçado Conjuratório',SAH+' · p. 27',cls('Ocultista'));entries.find(x=>x.name==='Sincronia Paranormal').requirements.attributes={PRE:2};
 group('Esconderijo Desesperado|Flashback',SAH+' · p. 22','Especialista',true);power('Especialista Diletante',SAH+' · p. 22',cls('Especialista',{minNex:30,nexBasis:'experience'}),true);power('Leitura Fria',SAH+' · p. 22',cls('Especialista',{skills:{Intuição:5}}),true);power('Mãos Firmes',SAH+' · p. 22',cls('Especialista',{skills:{Furtividade:5}}),true);
 // Entries are game references; no real-world item instructions are provided.
+
+// Additional class choices confirmed in basic and Survival sources. Append for stable existing IDs.
+power('Golpe Pesado',C,cls('Combatente'));
+power('Proteção Pesada',C,cls('Combatente',{minNex:30,nexBasis:'experience'}));
+power('Reflexos Defensivos',C,cls('Combatente',att('AGI',2)));
+power('Segurar o Gatilho',C,cls('Combatente',{minNex:60,nexBasis:'experience'}));
+power('Incansável',C,cls('Combatente'));
+power('Presteza Atlética',C,cls('Combatente'));
+for(const n of ['Apego Angustiado','Paranoia Defensiva','Sem Tempo, Irmão','Valentão'])power(n,SAH+' · pp. 14–15',cls('Combatente'));
+power('Sacrificar os Joelhos',SAH+' · p. 15',cls('Combatente',{skills:{Atletismo:5}}));
+for(const n of ['Acolher o Terror','Plano de Fuga'])power(n,SAH+' · pp. 22–23',cls('Especialista'));
+power('Contatos Oportunos',SAH+' · p. 22',cls('Especialista',{skills:{Crime:5}}));
+power('Disfarce Sutil',SAH+' · p. 22',cls('Especialista',{attributes:{PRE:2},skills:{Enganação:5}}));
+power('Remoer Memórias',SAH+' · p. 23',cls('Especialista',att('INT',1)));
+power('Resistir à Pressão',SAH+' · p. 23',cls('Especialista',{skills:{Investigação:5}}));
+for(const x of entries.filter(x=>x.kind==='Poder'&&['Artista Marcial','Combater com Duas Armas','Saque Rápido','Tiro Certeiro'].includes(x.name))){
+ x.powerGroup='general';delete x.requirements.className;
+ if(x.name==='Combater com Duas Armas'){x.requirements.attributes={AGI:3};x.review=true;}
+ if(x.name==='Saque Rápido')x.requirements.skills={Iniciativa:5};
+ if(x.name==='Tiro Certeiro')x.requirements.skills={Pontaria:5};
+}
+for(const x of entries.filter(x=>x.name==='Foco em Perícia'))x.repeatable=true;
