@@ -11,6 +11,11 @@ export const REVIEWED_RITUALS=[
  ritual('tremeluzir','Tremeluzir',2,'Energia',55,'Permite atravessar matéria sólida mediante uma ação de movimento por objeto, com chance de falha de 25%. Não concede incorporeidade. Em perseguição, permite cortar caminho sem penalidade em Atletismo. Causa 1d4 de Energia por rodada, ignorando resistência; terminar dentro de um objeto causa mais 1d4.',{execution:'Padrão',range:'Pessoal',target:'Você',duration:'Sustentada'},[v('Discente',6,'Alcance toque; um ser voluntário.'),v('Verdadeiro',10,'Alcance curto; até cinco seres voluntários.',4)])
 ];
 const notes={
+ 'Tenacidade':{detail:'Concede treinamento em Fortitude ou +2 se já treinado. Quando estiver morrendo e ainda consciente com PV positivo, pode tentar encerrar a condição como ação livre com Fortitude DT 20, aumentando a DT em 10 por tentativa anterior na cena.',verified:true,review:true},
+ 'Sentidos Aguçados':{detail:'Concede treinamento em Percepção ou +2 se já treinado. Não fica desprevenido por não ver um inimigo e pode repetir a chance de falha por camuflagem.',verified:true,review:true},
+ 'Sobrevivencialista':{detail:'Concede treinamento em Sobrevivência ou +2 se já treinado. +2 contra efeitos climáticos; terreno difícil natural não reduz movimento nem impede investidas.',verified:true,review:true},
+ 'Sorrateiro':{detail:'Concede treinamento em Furtividade ou +2 se já treinado. Elimina a penalidade por se mover normalmente em furtividade e por seguir alguém sem esconderijos ou movimento.',verified:true,review:true},
+
  'Vitalidade Reforçada':{detail:'A cada nível (ou 5% de NEX no modo padrão), +1 PV máximo; +2 em Fortitude.',verified:true},
  'Vontade Inabalável':{detail:'+1 PE a cada dois níveis (ou 10% de NEX no modo padrão), além de +2 em Vontade. No modo PD, o motor converte o bônus de recurso.',verified:true},
  'Sangue de Ferro':{detail:'O motor aplica +2 PV por nível; com afinidade de Sangue a partir de 50% de NEX, também +5 em Fortitude.',affinityDetail:'+5 em Fortitude com afinidade de Sangue nesta mesa.',automation:true},
@@ -34,5 +39,5 @@ export function insertCatalogRecord(c,x){
  refreshDerived(c);return entry;
 }
 export function availableCircle(c){if(c.ritualCircle>0)return c.ritualCircle;if(c.className!=='Ocultista')return 0;const l=c.progression==='separate'?c.level:(c.nex>=99?20:Math.floor(c.nex/5));return l>=17?4:l>=11?3:l>=5?2:1;}
-export function ritualOptions(c,x){return [{name:'Normal',cost:x.cost,detail:x.detail,minCircle:x.circle||0,affinity:false},...(x.variants||[])].map(v=>({...v,issues:[...(v.minCircle>availableCircle(c)?['Acesso ao '+v.minCircle+'º círculo não registrado']:[]),...(v.affinity&&(c.nex<50||c.affinity!==x.element)?['Afinidade com '+x.element+' exigida']:[])]}));}
+export function ritualOptions(c,x){return [{name:'Normal',cost:x.cost,detail:x.detail,minCircle:x.circle||0,affinity:false},...(x.variants||[])].map(v=>({...v,issues:[...(Math.max(x.circle||0,v.minCircle||0)>availableCircle(c)?['Acesso ao '+Math.max(x.circle||0,v.minCircle||0)+'º círculo não registrado']:[]),...(v.affinity&&(c.nex<50||c.affinity!==x.element)?['Afinidade com '+x.element+' exigida']:[])]}));}
 export function spendRitual(c,x,variant){if(x.kind!=='Ritual'||!x.verified)throw Error('Custo não conferido; use o campo manual.');const v=ritualOptions(c,x).find(v=>v.name===variant);if(!v||v.issues.length)throw Error(v?.issues.join('; ')||'Versão indisponível.');const k=c.mode==='PD'?'PD':'PE',r=c.resources[k];if(!Number.isInteger(v.cost)||v.cost<0||r.current<v.cost)throw Error('Recurso insuficiente ou custo inválido.');r.current-=v.cost;return v.cost;}
