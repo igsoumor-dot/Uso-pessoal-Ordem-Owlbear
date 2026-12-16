@@ -1,4 +1,13 @@
-# Arquivo Limiar · v0.8.1
+# Arquivo Limiar · v0.9.0
+
+### Melhorias das fichas
+
+- Abas visíveis em janelas estreitas; rituais com DT de resistência calculada pela progressão de classe e PRE (ajuste adicional ou total manual), círculo e contagem. Especialista em Elemento e Rituais Eficientes reconhecidos para DT.
+- Inventário com PP, patente sugerida, crédito, espaços pela FOR e avisos de excesso por categoria e capacidade. Patente da missão e capacidade continuam editáveis. Penalidades de sobrecarga não são aplicadas automaticamente para evitar duplicar ajustes existentes.
+- Afinidade: escolha explícita no NEX real 50%+, poderes do elemento recebem identificação de afinidade ativa; bônus permanentes já reconhecidos dependem da automação de efeitos. Efeitos situacionais e suplementos continuam manuais.
+- Os 15 caminhos básicos sincronizam nomes de habilidades dos marcos atingidos; escolha pela aba Geral ou Evolução. Trilhas de suplementos/homebrew ainda não têm sincronização completa. Resumos adicionais de poderes e rituais em redação própria; referências incompletas continuam marcadas.
+- Reconhece nomes alternativos do livro básico, incluindo Livro de Regras.pdf. Backups anteriores mantêm os valores de recursos e DT manual.
+
 
 ### Biblioteca automática (desktop)
 

@@ -21,3 +21,6 @@ details.ritual-version,details.edit-record{border-top:1px solid var(--line);padd
 
 /* Leitor desktop: renderiza somente uma página e mantém controles visíveis. */
 .pdf-page-host{min-width:0}.pdf-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:8px 0;position:sticky;top:0;background:var(--bg);z-index:1}.pdf-controls [data-pdf-status]{flex:1 1 180px;text-align:center;font-size:13px}.pdf-page-scroll{overflow:auto;max-height:73dvh;background:#1c1d20;border-radius:8px;padding:10px}.pdf-page-scroll canvas{display:block;margin:0 auto;background:#fff;max-width:none;box-shadow:0 3px 18px #0006}.pdf-page-scroll canvas:not([style]){width:1px;height:1px}
+
+/* Abas de ficha sempre visíveis, inclusive em janelas estreitas. */
+.tabs{flex-wrap:wrap;overflow:visible}.tabs button{flex:1 0 92px;min-width:92px}.category-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}.category-grid .entry{text-align:center;padding:10px 4px}.category-grid p{font-variant-numeric:tabular-nums;margin:6px 0}.limit-warning{color:#e3b26b}.stat small{display:block;font-size:12px;color:var(--muted);margin-top:6px}@media(max-width:650px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button{flex-basis:88px}}

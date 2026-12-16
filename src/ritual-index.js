@@ -191,6 +191,15 @@ Zerar Entropia|Padrão|Curto|1 pessoa|Cena|Vontade parcial
 Mapa Sanguíneo|Padrão|Toque|1 superfície|Cena|Vontade evita`;
 const meta=Object.fromEntries(metadata.split('\n').map(row=>{const [name,...values]=row.split('|');return [name,Object.fromEntries(['execution','range','target','duration','resistance'].map((k,i)=>[k,values[i]||'']))]}));
 const notes={
+ 'Cicatrização':['Restaura 3d8+3 PV; acrescenta um ano à idade do alvo.','Cura 5d8+5 PV.','Cura 7d8+7 PV, alcance curto e alvos escolhidos.'],
+ 'Cinerária':['Névoa paranormal: +5 DT aos rituais lançados em seu interior.','Também reduz os custos em 2.','Também maximiza o dano dos rituais.'],
+ 'Coincidência Forçada':['+2 em testes de perícia até o fim da cena.','Beneficia os aliados escolhidos.','Aliados escolhidos recebem +5.'],
+ 'Compreensão Paranormal':['Permite interpretar informações em linguagem desconhecida; confira os demais modos de uso e resistência na fonte.'],
+ 'Consumir Manancial':['Concede 3d6 PV temporários até o fim da cena.','Concede 6d6 PV temporários.','Afeta uma área; PV temporários correspondem ao dano total provocado pelo efeito.'],
+ 'Corpo Adaptado':['Protege contra temperaturas extremas, afogamento e sufocamento por fumaça nas condições descritas no livro.','Dura um dia.','Alcance curto; pessoas ou animais selecionados.'],
+ 'Nuvem de Cinzas':['Obscurece visão em uma área; vento pode dispersar o efeito.','Permite que seres selecionados enxerguem normalmente.','Dentro da nuvem, movimento limitado a 3 m e −2 em testes de ataque.'],
+ 'Ouvir os Sussurros':['Consulta o mestre sobre uma decisão iminente da cena; há chance de resposta incorreta e consultas repetidas não mudam a primeira resposta.'],
+
  'Alterar Destino':['+15 em resistência ou Defesa contra um ataque.','','Em vez de pessoal, pode beneficiar um aliado em alcance curto.'],
  'Alterar Memória':['Modifica detalhes ou suprime memórias da última hora; retorno após 1d4 dias. Não reescreve eventos inteiros.','','Janela de 24 horas.'],
  'Aprimorar Físico':['+1 em AGI ou FOR, escolhido pelo alvo.','Bônus +2.','Bônus +3.'],
