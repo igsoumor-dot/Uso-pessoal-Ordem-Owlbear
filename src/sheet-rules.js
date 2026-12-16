@@ -31,12 +31,13 @@ export function ritualDifficulty(c,element=''){
  return 10+effectiveLevel(c)+c.attributes.PRE+(Number(c.ritualDTBonus)||0)+(active('Rituais Eficientes')?5:0)+(expert?2:0);
 }
 export function classMilestones(c){
- const l=effectiveLevel(c),out=[];
- const tier=l>=17?3:l>=11?2:l>=5?1:0;
- if(c.className==='Combatente')out.push({level:[1,5,11,17][tier],text:'Ataque Especial: bônus +'+[5,10,15,20][tier]+'; custo '+[2,3,4,5][tier]+' '+(c.mode==='PD'?'PD':'PE')+'.'});
- if(c.className==='Especialista'){out.push({level:[1,5,11,17][tier],text:'Perito: +1d'+[6,8,10,12][tier]+'; custo '+[2,3,4,5][tier]+' '+(c.mode==='PD'?'PD':'PE')+'.'});out.push({level:1,text:'Eclético: possibilidade de realizar testes como treinado.'});if(l>=8)out.push({level:l>=15?15:8,text:'Engenhosidade: acesso temporário ao grau '+(l>=15?'expert':'veterano')+' com Perito.'});}
- if(c.className==='Ocultista')out.push({level:[1,5,11,17][tier],text:'Escolhido pelo Outro Lado: '+(tier+1)+'º círculo; 3 rituais iniciais e um novo por avanço de classe (total-base '+(l+2)+').'});
- return out;
+ const l=effectiveLevel(c),out=[],resource=c.mode==='PD'?'PD':'PE';
+ const add=(level,text)=>out.push({level,text,reached:l>=level});
+ const steps=[1,5,11,17];
+ if(c.className==='Combatente')steps.forEach((level,i)=>add(level,'Ataque Especial: bônus +'+[5,10,15,20][i]+'; custo '+[2,3,4,5][i]+' '+resource+'.'));
+ if(c.className==='Especialista'){steps.forEach((level,i)=>add(level,'Perito: +1d'+[6,8,10,12][i]+'; custo '+[2,3,4,5][i]+' '+resource+'.'));add(1,'Eclético: possibilidade de realizar testes como treinado.');add(8,'Engenhosidade: acesso temporário ao grau veterano com Perito.');add(15,'Engenhosidade: acesso temporário ao grau expert com Perito.');}
+ if(c.className==='Ocultista'){steps.forEach((level,i)=>add(level,'Escolhido pelo Outro Lado: libera '+(i+1)+'º círculo.'));add(1,'Três rituais iniciais, mais um por avanço de classe (total-base atual '+(l+2)+').');}
+ return out.sort((a,b)=>a.level-b.level);
 }
 export const PATH_NAMES={
  'Aniquilador':['A Favorita','Técnica Secreta','Técnica Sublime','Máquina de Matar'],
