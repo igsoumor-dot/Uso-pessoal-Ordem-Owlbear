@@ -13,6 +13,25 @@ export const REVIEWED_RITUALS=[
  ritual('tremeluzir','Tremeluzir',2,'Energia',55,'Permite atravessar matéria sólida mediante uma ação de movimento por objeto, com chance de falha de 25%. Não concede incorporeidade. Em perseguição, permite cortar caminho sem penalidade em Atletismo. Causa 1d4 de Energia por rodada, ignorando resistência; terminar dentro de um objeto causa mais 1d4.',{execution:'Padrão',range:'Pessoal',target:'Você',duration:'Sustentada'},[v('Discente',6,'Alcance toque; um ser voluntário.'),v('Verdadeiro',10,'Alcance curto; até cinco seres voluntários.',4)])
 ];
 const notes={
+"Apego Angustiado":{"detail":"Mantém o personagem consciente sob a condição morrendo, mas impõe custo de SAN ao terminar rodadas nessa condição."},
+"Deixe os Sussurros Guiarem":{"detail":"Uma vez por cena, 2 PE/PD e uma rodada concedem +2 em testes de investigação; falhas têm custo de SAN."},
+"Domínio Esotérico":{"detail":"Permite combinar dois catalisadores ritualísticos diferentes na mesma conjuração."},
+"Estalos Macabros":{"detail":"Gaste 1 PE/PD para usar Ocultismo em ações de distração; +5 contra pessoas e animais."},
+"Minha Dor me Impulsiona":{"detail":"Com a condição de PV indicada no livro, 1 PE/PD adiciona 1d6 a Acrobacia, Atletismo ou Furtividade."},
+"Nos Olhos do Monstro":{"detail":"Uma rodada e 3 PE/PD: +5 em testes contra uma criatura paranormal visível, exceto ataques, até o fim da cena."},
+"Olhar Sinistro":{"detail":"Permite usar PRE como atributo de Ocultismo e Ocultismo na ação Coagir."},
+"Sentido Premonitório":{"detail":"3 PE/PD para antecipar acontecimentos de investigação, perseguição e furtividade no RPG; manutenção de 1 por rodada."},
+"Sincronia Paranormal":{"detail":"Ação padrão e 2 PE/PD: estabelece conexão com aliados elegíveis; distribui PRE dados extras de INT/PRE por rodada. Manutenção de 1 por rodada."},
+"Traçado Conjuratório":{"detail":"Ação completa e 1 PE/PD: cria símbolo de 1,5 m que concede +2 Ocultismo, resistências e DT de rituais enquanto estiver dentro dele."},
+"Espreitar da Besta":{"detail":"+5 Furtividade; opções especiais em perseguição e furtividade.","affinityDetail":"Furtividade passa a +10."},
+"Instintos Sanguinários":{"detail":"Concede faro e visão no escuro.","affinityDetail":"Imunidade a flanqueamento e desprevenido; +5 em resistências contra armadilhas."},
+"Antecipar Vitalidade":{"detail":"+1d20 em teste em troca de carga de antecipação; limite VIG. Cargas substituem recuperação de PV ao dormir.","affinityDetail":"Limite aumenta em 2; perde duas cargas ao dormir."},
+"Aura de Pavor":{"detail":"Movimento e 2 PE/PD: impõe condição de medo a alvo elegível em alcance médio, conforme Vontade e duração.","affinityDetail":"+5 na DT e alvos escolhidos no alcance."},
+"Absorver Conhecimento":{"detail":"Ação completa e 1 PE/PD: obtém resposta presente em fonte escrita. Melhora o dado concedido pela ação Ler.","affinityDetail":"Reduz em 1 o custo de ritual de Conhecimento elegível ao tocar o alvo."},
+"Apatia Herege":{"detail":"Gaste 2 PE/PD para repetir teste contra condição de medo; deve aceitar o novo resultado.","affinityDetail":"Pode repetir após conhecer o resultado e ficar com a melhor rolagem."},
+"Conexão Empática":{"detail":"Ação completa e 2 PE/PD: comunicação paranormal com aparelho ligado enquanto mantém contato; informação depende do aparelho e do mestre.","affinityDetail":"+5 nos testes de INT/PRE relacionados ao aparelho."},
+"Valer-se do Caos":{"detail":"Pode ganhar +1d20 em teste, com risco de perda de SAN em falha ou resultado extra até 5.","affinityDetail":"O limiar do dado extra passa a 1 ou 2; falha ainda tem custo."},
+
  "Artista Marcial":{detail:"Ataque desarmado usa 1d6 de dano, pode ser letal e conta como ágil; passa a 1d8 no nível 7 e 1d10 no 14."},
  "Combater com Duas Armas":{detail:"Permite dois ataques na ação Agredir com duas armas elegíveis; sofre −1d20 nos ataques até o próximo turno."},
  "Saque Rápido":{detail:"Sacar e guardar itens passa a ação livre; efeito de recarga depende da regra opcional da mesa."},
@@ -135,7 +154,7 @@ export function hydrateDescriptions(c,catalog){
  for(const a of [...c.abilities,...c.items,...c.actions]){
   const x=catalog.find(x=>a.catalogId?x.id===a.catalogId:x.name===a.name&&['Classe','Origem'].includes(a.kind));
   const n=notes[a.name]||x;if(a.kind==='Trilha')continue;if(a.kind==='Poder'&&!a.powerGroup)a.powerGroup=powerGroupOf(a,catalog);
-  if(n?.detail&&(!a.detail||/^(Consulte|Ritual de [1-4]º círculo; consulte|Dados de conjuração indexados|Efeito conforme|Poder de .*consulte)/i.test(a.detail)))a.detail=n.detail;
+  if(n?.detail&&(!a.detail||/^(Consulte|Conferir condições adicionais|Selecione a trilha|Ritual de [1-4]º círculo; consulte|Dados de conjuração indexados|Efeito conforme|Poder de .*consulte)/i.test(a.detail)))a.detail=n.detail;
   if(x?.affinityDetail&&!a.affinityDetail)a.affinityDetail=x.affinityDetail;
  }
 }
@@ -147,9 +166,13 @@ export function powerGroupOf(x,catalog=[]){
  const ref=catalog.find(v=>v.id===x.catalogId)||catalog.find(v=>v.name===x.name&&v.kind==='Poder');
  const p=ref||x;
  if(p.kind!=='Poder'&&x.kind!=='Poder')return 'class';
- if(p.element||p.requirements?.elementCount||['Sangue','Morte','Energia','Conhecimento','Medo','Variável'].includes(x.element)&&x.name!=='Especialista em Elemento'&&x.name!=='Mestre em Elemento')return 'paranormal';
+ if((p.element&&!['Especialista em Elemento','Mestre em Elemento'].includes(x.name))||p.requirements?.elementCount||['Sangue','Morte','Energia','Conhecimento','Medo','Variável'].includes(x.element)&&x.name!=='Especialista em Elemento'&&x.name!=='Mestre em Elemento')return 'paranormal';
  if(p.requirements?.className||['Treinamento em Perícia','Transcender'].includes(x.name))return 'class';
  return 'general';
+}
+export function uniquePowerChoices(list,group){
+ if(!powerGroups.includes(group))return list;
+ const seen=new Set();return list.filter(x=>{const key=x.name+'|'+(x.element||'')+'|'+group;if(seen.has(key))return false;seen.add(key);return true;});
 }
 export const alphaByName=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{sensitivity:'base'});
 export function catalogMatches(x,group){if(powerGroups.includes(group))return ['Poder','Trilha'].includes(x.kind)&&powerGroupOf(x)===group;return group==='rituals'?x.kind==='Ritual':group==='items'?x.kind==='Item':group==='actions'?x.kind==='Ação':x.kind==='Poder'||x.kind==='Trilha';}
