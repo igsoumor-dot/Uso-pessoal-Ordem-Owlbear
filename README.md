@@ -1,4 +1,23 @@
-# Arquivo Limiar · v0.1.0
+# Arquivo Limiar · v0.6.0
+
+**Site de fichas de Ordem Paranormal RPG, não oficial.** A aplicação funciona no navegador sem Owlbear, com armazenamento local e backups JSON. A integração Owlbear é opcional.
+
+- Site: https://igsoumor-dot.github.io/Uso-pessoal-Ordem-Owlbear/
+- Extensão opcional: https://igsoumor-dot.github.io/Uso-pessoal-Ordem-Owlbear/manifest.json
+
+### Versão 0.6.0 — site de fichas
+
+- Meus personagens: agentes, familiares e invocações. Área do Mestre: ameaças de referência, ameaças próprias e NPCs. Os modelos oficiais são copiados para edição e nunca alterados na biblioteca.
+- Seletor pesquisável de poderes, itens e rituais diretamente nas fichas. Descrições, requisitos e variantes consultáveis. As novas fichas aplicam efeitos reconhecidos por padrão; fichas antigas continuam com sua configuração existente, alterável em Evolução.
+- Acervo inicial de dez modelos parciais de ameaça do suplemento Sobrevivendo ao Horror (inclui o exemplo de Espectro Inesquecido). Estatísticas conferidas, algumas ações e resumos próprios; não representa a íntegra das fichas. Ainda faltam ameaças e efeitos de outras fontes.
+- Catálogo-base de 387 registros, acrescido de quatro rituais revisados com variantes: Aurora da Verdade, Relembrar Fragmento, Mutar e Tremeluzir. Não presume variantes, custos ou regras ausentes. Outros registros continuam como referências parciais.
+- Campos livres para conteúdo personalizado e condições; sem campanhas, contas obrigatórias ou backend novo. Rolagens, recursos, notas, importação e exportação preservados.
+- O armazenamento depende da origem e do navegador. Para migrar do Owlbear para o site, exporte o backup na extensão e importe no site. Não há sincronização automática entre os dois contextos. A opção Sync anterior permanece disponível para quem possui servidor próprio.
+- Deploy: workflow Pages executa testes e build antes da publicação. A interface deve ser homologada em navegador e celular. As descrições são resumos próprios e dados mecânicos, não transcrições dos livros.
+
+---
+
+## Histórico de versões
 
 Extensão não oficial de fichas de Ordem Paranormal RPG para Owlbear Rodeo. Autoria do projeto original: Juby. Esta versão substitui o protótipo de rolagem por um diretório e editor.
 
