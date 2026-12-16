@@ -1,3 +1,4 @@
+export const RITUAL_INDEX=(()=>{
 // Índice de dados factuais dos rituais; nenhuma transcrição integral.
 // Nome | página impressa | elemento (C/E/M/S/F/V) e círculo | formas (acréscimo, círculo mínimo, afinidade)
 const BASE=`Alterar Destino|124|E4|V5
@@ -209,8 +210,10 @@ const notes={
  'Aurora da Verdade':['Impede mentira na área salvo resistência; revela ocultos.','Alcance médio, raio 9 m, conjurador isento.','Alcance longo, cena, ouve falas à distância.']
 };
 const groups=[['Livro básico v1.1','base',BASE],['Sobrevivendo ao Horror','sah',SAH],['Arquivos Secretos 02 v1.1','as02',AS02],['Arquivos Secretos 04 v1.1','as04','Backup|68|E2|D3/3,V7/4A'],['Arquivos Secretos 06 v1.1','as06','Hesitação Forçada|72|C1|D2/2,V5/3A'],['Arquivos Secretos 07 v1.1','as07','Vampirismo|76|S2|D7/3,V12/4A']];
-export const RITUAL_INDEX=groups.flatMap(([source,prefix,rows])=>rows.split('\n').map((row,i)=>{
+return groups.flatMap(([source,prefix,rows])=>rows.split('\n').map((row,i)=>{
  const [name,page,spec,vs='']=row.split('|'),circle=Number(spec[1]),cost=costs[circle],n=notes[name];
  const variants=vs.split(',').filter(Boolean).map(s=>{const m=s.match(/^([DV])(\d+)(?:\/(\d))?(A)?$/);return {name:m[1]==='D'?'Discente':'Verdadeiro',cost:cost+Number(m[2]),minCircle:Number(m[3]||circle),affinity:!!m[4],detail:n?.[m[1]==='D'?1:2]||'Efeito específico: consulte a página indicada.'};});
  return {id:'ritual-index-'+prefix+'-'+i,name,kind:'Ritual',element:ELEM[spec[0]],circle,cost,source:source+' · p. '+page,detail:n?.[0]||'Dados de conjuração indexados; descrição do efeito disponível na fonte.',ritualMeta:meta[name]||{},variants,requirements:{},review:true,verified:false,indexedCost:true};
 }));
+
+})();
