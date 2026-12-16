@@ -6,7 +6,7 @@ function identifyFile(name){
  const n=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  if(!/\.pdf$/.test(n))return null;
  if(n.includes('sobrevivendo')&&n.includes('horror'))return 'sah';
- if(n.includes('ordem')&&n.includes('paranormal')&&n.includes('livro'))return 'base';
+ if((n.includes('ordem')&&n.includes('paranormal')&&!n.includes('secretos'))||/\blivro[\s_-]*(?:de[\s_-]*)?(?:regras|basico)\b/.test(n))return 'base';
  const m=n.match(/arquivos[\s_-]*secretos[\s_-]*0?(\d{1,2})(?!\d)/);
  const id=m?'as'+m[1].padStart(2,'0'):null;
  return IDS.includes(id)?id:null;
