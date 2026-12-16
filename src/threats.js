@@ -1,4 +1,4 @@
-import {normalize,uid} from './core.js';
+import {normalize,uid,SKILLS} from './core.js';
 // Dados de jogo e resumos próprios; não inclui prosa ou ilustrações dos livros.
 // A biblioteca indica explicitamente quais fichas ainda precisam de conferência.
 const stat=(name,page,vd,element,size,attrs,pv,def,movement,checks,extra={})=>({
@@ -13,6 +13,6 @@ export const OFFICIAL_THREATS=[
 ];
 export function copyOfficialThreat(x){
  if(!x||!OFFICIAL_THREATS.includes(x))throw Error('Ameaça indisponível.');
- const skills={};for(const [n,[dice,bonus]] of Object.entries(x.checks)){const attr={'Percepção':'PRE','Iniciativa':'AGI','Fortitude':'VIG','Reflexos':'AGI','Vontade':'PRE','Atletismo':'FOR','Furtividade':'AGI','Sobrevivência':'INT','Crime':'AGI','Diplomacia':'PRE','Intuição':'INT','Investigação':'INT','Ciências':'INT','Medicina':'INT'}[n];skills[n]={training:0,bonus,dice:dice-x.attributes[attr]};}
+ const skills={};for(const [n,[dice,bonus]] of Object.entries(x.checks)){const attr=SKILLS.find(([key])=>key===n)?.[1];if(!attr)continue;const training=bonus>=15?15:bonus>=10?10:bonus>=5?5:0;skills[n]={training,bonus:bonus-training,dice:dice-x.attributes[attr]};}
  return normalize({id:uid(),name:x.name,type:'Criatura',threatElement:x.element,threatSize:x.size,officialId:x.id,source:x.source,vd:x.vd,level:0,nex:0,progression:'separate',attributes:x.attributes,resources:{PV:{current:x.pv,max:x.pv}},defOther:x.def-10-x.attributes.AGI,movement:x.movement,senses:x.senses||'',presence:x.presence||'',resistance:x.resistance||'',vulnerability:x.vulnerability||'',mobility:x.mobility||'',skills,abilities:x.abilities||[],actions:x.actions||[],notes:'Ficha de referência parcial; confira as ações e exceções restantes em '+x.source+'.'});
 }
