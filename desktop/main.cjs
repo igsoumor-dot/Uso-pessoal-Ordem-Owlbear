@@ -21,7 +21,7 @@ async function refresh(){
 function trusted(event){if(!win||event.sender!==win.webContents||event.senderFrame?.url!==appURL)throw Error('Origem não autorizada.');}
 function registerIPC(){
  ipcMain.handle('limiar:library',event=>{trusted(event);return libraryState();});
- ipcMain.handle('limiar:choose-folder',async event=>{trusted(event);const result=await dialog.showOpenDialog(win,{title:'Selecione a pasta dos seus livros de RPG',properties:['openDirectory']});if(result.canceled)return {...publicLibrary(scan),folder};const next=await scanDirectory(result.filePaths[0]);folder=next.root;scan=next;auto=false;await saveFolder();return libraryState();});
+ ipcMain.handle('limiar:choose-folder',async event=>{trusted(event);const result=await dialog.showOpenDialog(win,{title:'Selecione a pasta dos seus livros de RPG',properties:['openDirectory']});if(result.canceled)return libraryState();const next=await scanDirectory(result.filePaths[0]);folder=next.root;scan=next;auto=false;await saveFolder();return libraryState();});
  ipcMain.handle('limiar:refresh-library',async event=>{trusted(event);return refresh();});
  ipcMain.handle('limiar:clear-library',async event=>{trusted(event);folder='';scan=null;auto=false;await saveFolder();return libraryState();});
  ipcMain.handle('limiar:auto-library',async event=>{trusted(event);auto=true;await refresh();await saveFolder();return libraryState();});
