@@ -8,7 +8,8 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win --x64 --publish never"
+    "dist": "electron-builder --win --x64 --publish never",
+    "smoke": "electron smoke.cjs"
   },
   "devDependencies": {
     "electron": "45.7.0",
