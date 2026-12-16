@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fresh,normalize,defense} from '../src/core.js';
+import {BASE_CATALOG,resourceBase} from '../src/catalog.js';
+import {enrichCatalog,insertCatalogRecord,ritualOptions,spendRitual} from '../src/sheet-catalog.js';
+import {OFFICIAL_THREATS,copyOfficialThreat} from '../src/threats.js';
+import {SOURCE_BOOKS,sourceLocation} from '../src/source-library.js';
+import {effectTotals} from '../src/evolution.js';
+const catalog=enrichCatalog(BASE_CATALOG);
+test('índices preservam IDs e custos numéricos',()=>{assert.equal(new Set(catalog.map(x=>x.id)).size,catalog.length);assert.ok(catalog.length>=429);const rituals=catalog.filter(x=>x.kind==='Ritual');assert.ok(rituals.length>=108);for(const r of rituals){assert.ok(r.circle>=1&&r.circle<=4);assert.ok(Number.isInteger(r.cost)&&r.cost>=1);for(const v of r.variants||[])assert.ok(Number.isInteger(v.cost)&&v.cost>=r.cost);}});
+test('ritual indexado e variante persistem em ficha existente',()=>{let c=fresh();Object.assign(c,{className:'Ocultista',progression:'separate',level:17,nex:85,affinity:'Sangue',mode:'PD',limit:17});c.resources.PD={max:50,current:50};const r=catalog.find(x=>x.name==='Armadura de Sangue');const entry=insertCatalogRecord(c,r);c=normalize(c);assert.equal(c.abilities[0].indexedCost,true);assert.equal(c.abilities[0].variants.length,2);assert.equal(spendRitual(c,c.abilities[0],'Discente'),6);assert.equal(c.resources.PD.current,44);c.affinity='Energia';assert.throws(()=>spendRitual(c,c.abilities[0],'Verdadeiro'));});
+test('poder paranormal usa NEX e origem usa nível',()=>{const c=fresh();Object.assign(c,{className:'Ocultista',progression:'separate',level:11,nex:65,affinity:'Sangue',mode:'PD'});c.abilities=[{name:'Sangue de Ferro'},{name:'Calejado'},{name:'Potencial Aprimorado'}];const e=effectTotals(c);assert.equal(e.PV,37);assert.equal(e.PD,13);assert.equal(e.skill.Fortitude,5);c.nex=0;assert.equal(effectTotals(c).PV,11);});
+test('todas as ameaças são cópias independentes com estatísticas válidas',()=>{assert.ok(OFFICIAL_THREATS.length>=162);assert.equal(new Set(OFFICIAL_THREATS.map(x=>x.id)).size,OFFICIAL_THREATS.length);for(const x of OFFICIAL_THREATS){const c=copyOfficialThreat(x);assert.equal(defense(c),x.def);assert.equal(c.resources.PV.max,x.pv);assert.ok(x.partial);}});
+test('onze fontes e deslocamentos de páginas',()=>{assert.equal(SOURCE_BOOKS.length,11);assert.equal(sourceLocation('Livro básico v1.1 · p. 124').page,132);assert.equal(sourceLocation('Sobrevivendo ao Horror · p. 104').page,105);assert.equal(sourceLocation('Arquivos Secretos 02 · p. 65').page,65);assert.equal(sourceLocation('Fonte livre'),null);});

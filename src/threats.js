@@ -1,3 +1,4 @@
+import {THREAT_INDEX} from './threat-index.js';
 import {normalize,uid,SKILLS} from './core.js';
 // Dados de jogo e resumos próprios; não inclui prosa ou ilustrações dos livros.
 // A biblioteca indica explicitamente quais fichas ainda precisam de conferência.
@@ -17,8 +18,9 @@ export const OFFICIAL_THREATS=[
  stat('Médico',160,20,'Realidade','Média',[1,1,2,2,1],14,13,9,{'Percepção':[2,5],'Iniciativa':[1,0],'Fortitude':[1,5],'Reflexos':[1,0],'Vontade':[2,5],'Ciências':[2,5],'Medicina':[3,5]},{actions:[{name:'Tratar Ferimentos',kind:'Padrão',formula:'2d10+2',detail:'Recupera PV de si ou de um ser adjacente, uma vez por dia por ser.'}]}),
  stat('Investigador',159,40,'Realidade','Média',[2,1,2,1,2],68,18,9,{'Percepção':[2,5],'Iniciativa':[2,5],'Fortitude':[1,0],'Reflexos':[2,5],'Vontade':[1,5],'Crime':[2,5],'Diplomacia':[1,5],'Furtividade':[2,5],'Intuição':[1,5],'Investigação':[2,5]},{abilities:[{name:'Fonte de Informações',detail:'Com auxílio de investigador amistoso, +5 em uma ação de revisar caso por interlúdio, conforme disponibilidade.'}]})
 ];
+OFFICIAL_THREATS.push(...THREAT_INDEX.filter(x=>!OFFICIAL_THREATS.some(y=>y.name===x.name&&y.source===x.source)));
 export function copyOfficialThreat(x){
  if(!x||!OFFICIAL_THREATS.includes(x))throw Error('Ameaça indisponível.');
  const skills={};for(const [n,[dice,bonus]] of Object.entries(x.checks)){const attr=SKILLS.find(([key])=>key===n)?.[1];if(!attr)continue;const training=bonus>=15?15:bonus>=10?10:bonus>=5?5:0;skills[n]={training,bonus:bonus-training,dice:dice-x.attributes[attr]};}
- return normalize({id:uid(),name:x.name,type:'Criatura',threatElement:x.element,threatSize:x.size,officialId:x.id,source:x.source,vd:x.vd,level:0,nex:0,progression:'separate',attributes:x.attributes,resources:{PV:{current:x.pv,max:x.pv}},defOther:x.def-10-x.attributes.AGI,movement:x.movement,senses:x.senses||'',presence:x.presence||'',resistance:x.resistance||'',vulnerability:x.vulnerability||'',mobility:x.mobility||'',skills,abilities:x.abilities||[],actions:x.actions||[],notes:'Ficha de referência parcial; confira as ações e exceções restantes em '+x.source+'.'});
+ return normalize({id:uid(),name:x.name,type:'Criatura',threatElement:x.element,threatSize:x.size,officialId:x.id,source:x.source,vd:x.vd,level:0,nex:0,progression:'separate',attributes:x.attributes,resources:{PV:{current:x.pv,max:x.pv}},defOther:x.def-10-x.attributes.AGI,movement:x.movement,senses:x.senses||'',presence:x.presence||'',resistance:x.resistance||'',vulnerability:x.vulnerability||'',mobility:x.mobility||'',skills,abilities:x.abilities||[],actions:x.actions||[],notes:(x.statsOnly?'Modelo de estatísticas: perícias, ações e habilidades ainda não cadastradas; confira a fonte antes de utilizar. ':'Ficha de referência parcial; confira as ações e exceções restantes. ')+x.source+'.'});
 }
