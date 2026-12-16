@@ -1,4 +1,4 @@
-# Arquivo Limiar · v0.7.1
+# Arquivo Limiar · v0.8.0
 
 ## 0.7.1 — criação e fontes
 
@@ -152,3 +152,19 @@ Não envie dados pessoais, segredos ou PDFs integrais para um repositório públ
 - Fórmula única de recursos. Novas fichas assistidas recalculam automaticamente; fichas antigas podem ativar o recálculo na aba Evolução, registrando a base atual e preservando diferenças manuais. Ganhos de recursos omitidos (por exemplo, Transcender) são informados explicitamente pelo jogador. Efeitos reconhecidos podem ser automatizados separadamente. As alterações de exposição do suplemento permanecem opcionais.
 - Módulos JSON aceitam elemento, círculo, requisitos elementais, repetição e efeitos numéricos declarativos. O índice de 387 registros ainda não foi integralmente revisado; efeitos específicos não reconhecidos continuam manuais.
 - Antes de testar, exporte um backup. Compare a criação e a evolução, especialmente troca de modo de recursos, bônus manuais e fichas importadas. A homologação em sala real ainda é necessária. A publicação do Pages depende da aprovação dos testes e do build no workflow.
+
+
+## Arquivo Limiar Desktop (Windows 64 bits)
+
+A versão 0.8.0 mantém a interface e os backups JSON da versão web, mas pode rodar offline no Windows. O instalador e o executável portátil são gerados pelo workflow **Compilar Arquivo Limiar Desktop**, na aba Actions. Não contêm PDFs, fichas pessoais nem conteúdo de pasta do usuário.
+
+1. Baixe e extraia o artefato Windows da execução concluída com sucesso. Use o Setup para instalar ou o Portable para executar sem instalação. Os executáveis não são assinados digitalmente; o Windows pode apresentar aviso de editor desconhecido. Verifique a origem e o SHA-256 no log da compilação antes de instalar. Não desative proteções de segurança do Windows.
+2. Abra a aba Fontes e selecione a pasta que contém seus PDFs originais (nomes dos arquivos reconhecidos automaticamente). O aplicativo lembra o caminho; não envia os arquivos nem duplica a biblioteca.
+3. Em uma referência, clique em Consultar fonte: a página correspondente aparece dentro do aplicativo, com navegação e zoom. O leitor usa PDF.js e lê trechos sob demanda; não carrega os onze livros juntos. Páginas aproximadas ainda exigem navegação manual.
+4. Para transferir fichas do site, exporte o backup JSON na versão web e importe na aba Backup do aplicativo. Os dados não são sincronizados automaticamente.
+
+### Desenvolvimento desktop
+
+Requisitos para compilar: Windows x64, Node.js 22.13 ou posterior e internet durante a instalação de dependências. Execute na raiz: `npm install`, `npm --prefix desktop install`, `npm test`, `npm run desktop:start` para executar em desenvolvimento ou `npm run desktop:dist` para gerar os EXEs em desktop/release. O runtime depois funciona offline. O Electron fica separado do pacote web; o SDK Owlbear e a sincronização remota não são usados no desktop.
+
+O acervo e as automatizações ainda têm as limitações indicadas nas versões anteriores. O leitor não substitui a revisão das referências e o aplicativo não inclui cópias dos materiais protegidos. A biblioteca é acessada apenas no computador do usuário.
