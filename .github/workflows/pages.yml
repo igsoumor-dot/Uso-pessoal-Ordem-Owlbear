@@ -5,6 +5,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -35,5 +36,29 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Confirmar disponibilidade do artefato
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        shell: bash
+        run: |
+          for attempt in {1..30}; do
+            if count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[] | select(.expired == false) | .name' | awk -v target="$ARTIFACT_NAME" '$0 == target {n++} END {print n+0}'); then
+              if [ "$count" = 1 ]; then
+                echo "Artefato confirmado: $ARTIFACT_NAME"
+                exit 0
+              fi
+              if [ "$count" -gt 1 ]; then
+                echo "::error::Artefatos duplicados: $ARTIFACT_NAME"
+                exit 1
+              fi
+            fi
+            sleep 3
+          done
+          echo "::error::Artefato ainda indisponível na API do GitHub."
+          exit 1
       - uses: actions/deploy-pages@v4
         id: deployment
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
