@@ -1,7 +1,7 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('limiarDesktop',Object.freeze({
- version:'0.9.0',
+ version:'0.9.1',
  library:()=>ipcRenderer.invoke('limiar:library'),
  chooseFolder:()=>ipcRenderer.invoke('limiar:choose-folder'),
  autoLibrary:()=>ipcRenderer.invoke('limiar:auto-library'),

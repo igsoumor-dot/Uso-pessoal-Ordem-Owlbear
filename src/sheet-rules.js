@@ -24,12 +24,23 @@ export function inventorySummary(c){
 }
 export const effectiveLevel=c=>c.progression==='separate'?Math.max(1,c.level):c.nex>=99?20:Math.max(1,Math.floor(c.nex/5));
 export const affinityActive=(c,a)=>c.nex>=50&&!!c.affinity&&c.affinity===a.element&&a.kind==='Poder';
-export function ritualDifficulty(c,element=''){
- if(c.ritualDT>0)return c.ritualDT; // existing/manual total override
+export const DT_ELEMENTS=['Sangue','Morte','Conhecimento','Energia','Medo'];
+export function ritualDTBreakdown(c,element=''){
  const active=n=>c.abilities.some(a=>a.name===n&&a.active!==false);
- const expert=c.abilities.some(a=>a.active!==false&&a.name==='Especialista em Elemento'&&a.element===element&&element);
- return 10+effectiveLevel(c)+c.attributes.PRE+(Number(c.ritualDTBonus)||0)+(active('Rituais Eficientes')?5:0)+(expert?2:0);
+ const raw=10+effectiveLevel(c)+c.attributes.PRE;
+ const universal=(Number(c.ritualDTBonus)||0)+(active('Rituais Eficientes')?5:0);
+ const base=c.ritualDT>0?c.ritualDT:raw+universal;
+ const sources=[];
+ if(DT_ELEMENTS.includes(element)){
+  if(c.abilities.some(a=>a.active!==false&&a.name==='Especialista em Elemento'&&a.element===element))sources.push({name:'Especialista em Elemento',bonus:2});
+  for(const a of c.abilities.filter(a=>a.active!==false&&a.name!=='Especialista em Elemento').concat(c.items.filter(a=>a.equipped)))if(a.dtElement===element&&Number(a.dtBonus))sources.push({name:a.name||'Registro',bonus:Number(a.dtBonus)});
+  const manual=Number(c.ritualDTElements?.[element])||0;
+  if(manual)sources.push({name:'Ajuste manual',bonus:manual});
+ }
+ const bonus=sources.reduce((sum,x)=>sum+x.bonus,0);
+ return {base,bonus,total:Math.max(0,base+bonus),sources};
 }
+export function ritualDifficulty(c,element=''){return ritualDTBreakdown(c,element).total;}
 export function classMilestones(c){
  const l=effectiveLevel(c),out=[],resource=c.mode==='PD'?'PD':'PE';
  const add=(level,text)=>out.push({level,text,reached:l>=level});
@@ -57,7 +68,39 @@ export const PATH_NAMES={
  'Lâmina Paranormal':['Lâmina Maldita','Gladiador Paranormal','Conjuração Marcial','Lâmina do Medo']
 };
 const pathPages={'Aniquilador':27,'Comandante de Campo':28,'Guerreiro':28,'Operações Especiais':28,'Tropa de Choque':28,'Atirador de Elite':30,'Infiltrador':30,'Médico de Campo':31,'Negociador':31,'Técnico':31,'Conduíte':34,'Flagelador':34,'Graduado':35,'Intuitivo':35,'Lâmina Paranormal':35};
-export function pathPower(path,level){const i=[2,8,13,20].indexOf(level),name=PATH_NAMES[path]?.[i];if(!name)return null;return {name,source:'Livro básico v1.1 · p. '+(path==='Flagelador'&&i>1?35:pathPages[path]),detail:path==='Graduado'&&i===2?'+5 à DT de resistência dos rituais.':path==='Intuitivo'&&i===1?'Presença aumenta o teto de gasto para conjurações, sem alterar a DT.':path==='Graduado'&&i===0?'Ritual extra ao liberar cada círculo.':path==='Conduíte'&&i===0?'Aumenta alcance ou área ao pagar custo adicional.':path==='Conduíte'&&i===1?'Permite acelerar uma conjuração mediante custo adicional.':'Habilidade da trilha '+path+' no nível '+level+'. Consulte os detalhes e condições na fonte.'};}
+// Original, concise gameplay descriptions; not a reproduction of the books.
+const occultPathDetails={
+ 'Conduíte':[
+ ['Ao conjurar, acrescente 2 PE/PD para aumentar o alcance em uma faixa ou duplicar a área de efeito.',2],
+ ['Uma vez por rodada, pague 4 PE/PD adicionais para realizar a conjuração como ação livre.',4],
+ ['Ao ser alvo de um ritual, pague o mesmo custo do conjurador e faça um teste oposto de Ocultismo; se vencer, cancela os efeitos.',0],
+ ['Concede acesso ao ritual Canalizar o Medo; registre-o na aba Rituais.',0]],
+ 'Flagelador':[
+ ['Permite pagar custos de conjuração com PV na proporção 2:1; a recuperação desses pontos segue a regra de descanso.',0],
+ ['Reação mediante 2 PE/PD: reduz pela metade o dano não paranormal recebido.',2],
+ ['Quando um ritual reduz um ou mais inimigos a 0 PV, concede PE/PD temporários equivalentes ao círculo.',0],
+ ['Concede o ritual Medo Tangível; registre-o na aba Rituais.',0]],
+ 'Graduado':[
+ ['Aprende um ritual adicional de 1º círculo e outro a cada novo círculo liberado. Não entram no limite normal.',0],
+ ['Grimório: INT rituais de 1º ou 2º círculo, mais um de cada novo círculo. Consultar o grimório exige ação completa; ocupa 1 espaço.',0],
+ ['Aumenta em 5 a DT de resistência de todos os seus rituais.',0],
+ ['Concede o ritual Conhecendo o Medo; registre-o na aba Rituais.',0]],
+ 'Intuitivo':[
+ ['+5 em testes de resistência contra efeitos paranormais.',0],
+ ['Some PRE ao limite de gasto exclusivamente para conjurar rituais; a DT permanece igual.',0],
+ ['RD 10 contra dano mental e paranormal; sucesso em Vontade que reduziria dano paranormal à metade passa a evitá-lo.',0],
+ ['Concede o ritual Presença do Medo; registre-o na aba Rituais.',0]],
+ 'Lâmina Paranormal':[
+ ['Aprende Amaldiçoar Arma, ou reduz seu custo em 1 se já conhecido. Permite usar Ocultismo nos testes de ataque com a arma sob o ritual.',0],
+ ['Concede 2 PE/PD temporários ao acertar ataque corpo a corpo, até o limite de gasto por cena; expiram ao fim dela.',0],
+ ['Uma vez por rodada, após ritual de ação padrão, pode pagar 2 PE/PD para realizar ataque corpo a corpo como ação livre.',2],
+ ['Concede o ritual Lâmina do Medo; registre-o na aba Rituais.',0]]
+};
+export function pathPower(path,level){
+ const i=[2,8,13,20].indexOf(level),name=PATH_NAMES[path]?.[i];if(!name)return null;
+ const info=occultPathDetails[path]?.[i];
+ return {name,source:'Livro básico v1.1 · p. '+(path==='Flagelador'&&i>1?35:pathPages[path]),detail:info?.[0]||'Habilidade da trilha '+path+' no nível '+level+'. Consulte os detalhes e condições na fonte.',cost:info?.[1]||0,formula:'',element:'',circle:0,dtElement:'',dtBonus:0};
+}
 export function syncPathPowers(c,catalog,uid){
  if(!['Agente','NPC'].includes(c.type))return;
  const entry=catalog.find(x=>x.kind==='Trilha'&&x.name===c.path&&x.requirements?.className===c.className);
@@ -65,7 +108,7 @@ export function syncPathPowers(c,catalog,uid){
  c.abilities=c.abilities.filter(a=>!a.autoPath||eligible.has(a.slot)&&a.catalogId===entry?.id);
  for(const [slot,l] of eligible){
   const data=pathPower(c.path,l),old=c.abilities.find(a=>a.slot===slot)||c.abilities.find(a=>!a.slot&&a.name===data.name&&a.kind==='Trilha');
-  if(old){if(old.autoPath||old.name.startsWith(c.path+' · ')||old.name===data.name){if(old.name!==data.name||!old.detail||/consulte|selecione/i.test(old.detail))Object.assign(old,data);old.autoPath=true;old.catalogId=entry.id;old.slot=slot;}continue;}
+  if(old){if(old.autoPath||old.name.startsWith(c.path+' · ')||old.name===data.name){if(old.name!==data.name||!old.detail||/consulte|selecione/i.test(old.detail)||['Aumenta alcance ou área ao pagar custo adicional.','Permite acelerar uma conjuração mediante custo adicional.','Ritual extra ao liberar cada círculo.','+5 à DT de resistência dos rituais.','Presença aumenta o teto de gasto para conjurações, sem alterar a DT.'].includes(old.detail))Object.assign(old,data);for(const [k,v] of Object.entries(data))if(old[k]===undefined)old[k]=v;old.autoPath=true;old.catalogId=entry.id;old.slot=slot;}continue;}
   if(c.abilities.length<200)c.abilities.push({id:uid(),...data,kind:'Trilha',slot,catalogId:entry.id,autoPath:true,active:true});
  }
 }
