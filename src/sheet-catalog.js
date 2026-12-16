@@ -1,3 +1,4 @@
+import {PARANORMAL_INDEX} from './power-index.js';
 import {RITUAL_INDEX} from './ritual-index.js';
 import {uid,normalizeModifiers} from './core.js';
 import {requirementsFor} from './catalog.js';
@@ -24,7 +25,8 @@ const notes={
 };
 export function enrichCatalog(catalog){
  const out=catalog.map(x=>({...x,...(notes[x.name]||{}),...((x.name==='Vitalidade Reforçada'||x.name==='Vontade Inabalável')?{automation:true}:{})}));
- for(const r of [...RITUAL_INDEX,...REVIEWED_RITUALS]){const i=out.findIndex(x=>x.kind==='Ritual'&&x.name===r.name);if(i<0)out.push(r);else out[i]={...out[i],...r,id:out[i].id};}
+ for(const p of PARANORMAL_INDEX){const i=out.findIndex(x=>x.kind==='Poder'&&x.name===p.name);if(i<0)out.push(p);else out[i]={...out[i],...p,id:out[i].id};}
+ for(const r of [...RITUAL_INDEX.flatMap(x=>x.name==='Amaldiçoar Arma'?['Conhecimento','Energia','Morte','Sangue'].map(el=>({...x,name:x.name+' ('+el+')',element:el,id:x.id+'-'+el})): [x]),...REVIEWED_RITUALS]){const i=out.findIndex(x=>x.kind==='Ritual'&&x.name===r.name);if(i<0)out.push(r);else out[i]={...out[i],...r,id:out[i].id};}
  return out;
 }
 export function catalogMatches(x,group){return group==='rituals'?x.kind==='Ritual':group==='items'?x.kind==='Item':group==='actions'?x.kind==='Ação':x.kind==='Poder'||x.kind==='Trilha';}
