@@ -15,7 +15,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url || steps.deployment_final.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +58,30 @@ jobs:
           done
           echo "::error::Artefato ainda indisponível na API do GitHub."
           exit 1
-      - uses: actions/deploy-pages@v4
+      - name: Aguardar propagação do artefato
+        run: sleep 15
+      - name: Publicar site
+        uses: actions/deploy-pages@v4
         id: deployment
+        continue-on-error: true
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Aguardar antes da segunda tentativa
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 20
+      - name: Repetir publicação sem reenviar artefato
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        id: deployment_retry
+        continue-on-error: true
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Aguardar antes da última tentativa
+        if: steps.deployment.outcome == 'failure' && steps.deployment_retry.outcome == 'failure'
+        run: sleep 45
+      - name: Última tentativa de publicação
+        if: steps.deployment.outcome == 'failure' && steps.deployment_retry.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        id: deployment_final
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
