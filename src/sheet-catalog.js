@@ -13,6 +13,25 @@ export const REVIEWED_RITUALS=[
  ritual('tremeluzir','Tremeluzir',2,'Energia',55,'Permite atravessar matéria sólida mediante uma ação de movimento por objeto, com chance de falha de 25%. Não concede incorporeidade. Em perseguição, permite cortar caminho sem penalidade em Atletismo. Causa 1d4 de Energia por rodada, ignorando resistência; terminar dentro de um objeto causa mais 1d4.',{execution:'Padrão',range:'Pessoal',target:'Você',duration:'Sustentada'},[v('Discente',6,'Alcance toque; um ser voluntário.'),v('Verdadeiro',10,'Alcance curto; até cinco seres voluntários.',4)])
 ];
 const notes={
+"Ritual Intenso":{"detail":"Acrescenta PRE às rolagens de dano e cura dos rituais."},
+"Saúde Sobrenatural":{"detail":"Uma vez por cena, movimento e 3 PE/PD concedem PV temporários iguais a PRE × 10; não acumulam consigo."},
+"Acostumado a Maldição de Elemento":{"detail":"Escolha um elemento diferente de Medo; evita perda de SAN por falha relacionada ao preço da maldição desse elemento. Outros efeitos permanecem."},
+"Reter Ritual de Combate":{"detail":"Na regra opcional de retenção, permite converter efeitos retidos em duração de cena nas condições indicadas na fonte."},
+"Habilidade Aprimorada":{"detail":"+2 DT de uma habilidade ou ritual escolhido; duas escolhas para o mesmo efeito dão +5 no total."},
+"Instintos Urbanos":{"detail":"Treina Crime ou +2; teste de Crime DT 20 ao entrar em ambiente fechado pode conceder vantagens de fuga ou Defesa."},
+"Curiosidade Oculta":{"detail":"Treina Ocultismo ou +2; 2 PE/PD permitem substituir teste de Vontade por Ocultismo."},
+"Especialista Esotérico":{"detail":"Permite combinar até três catalisadores ritualísticos diferentes."},
+"Placas Sanguinolentas":{"detail":"Ao conjurar ritual de Sangue, recebe Defesa adicional igual ao círculo até o próximo turno.","affinityDetail":"O bônus passa a ser círculo +2."},
+"Sangue Corrosivo":{"detail":"Movimento e 1 PE/PD ativam efeito reativo de Sangue até o fim da cena; causa 1d10 quando sofre dano de ser adjacente.","affinityDetail":"Efeito passa a 2d10."},
+"Sangue Prazeroso":{"detail":"Enquanto machucado, recebe RD 5.","affinityDetail":"Também recebe 20 PV temporários uma vez por cena."},
+"Guardião da Tropa":{"detail":"Reação e 2 PE/PD permitem proteger um aliado adjacente de efeito de alvo único. Defesa ou resistência bem-sucedida pode recuperar 1 SAN; nova aquisição amplia alcance."},
+"Flagelo Bem Aproveitado":{"detail":"Altera a taxa de Poder do Flagelo para 1 PV por PE."},
+"Recuperação Flagelante":{"detail":"Permite recuperar PV gastos com Poder do Flagelo por outros métodos entre interlúdios, uma vez por aquisição, até três usos."},
+"Ambidestria":{"detail":"Permite dois ataques na ação Agredir com armas elegíveis; combinação com Combater com Duas Armas remove a penalidade e amplia opções de equipamento."},
+"Combatente Esforçado":{"detail":"Aumenta o recurso de esforço por avanço conforme a regra do Arquivo Secreto; requer FOR 3 ou VIG 3. Confira a adaptação a PD."},
+"Treinamento Militarizado":{"detail":"Uma vez por interlúdio, Exercitar-se não gasta ação; bônus passa a 1d8 e pode ser empregado em dano."},
+"Análise Conturbada":{"detail":"Ação padrão durante investigação: participantes voluntários rolam 1d6, somando o resultado a testes de INT/PRE na cena e perdendo a mesma quantidade de SAN."},
+
 "Apego Angustiado":{"detail":"Mantém o personagem consciente sob a condição morrendo, mas impõe custo de SAN ao terminar rodadas nessa condição."},
 "Deixe os Sussurros Guiarem":{"detail":"Uma vez por cena, 2 PE/PD e uma rodada concedem +2 em testes de investigação; falhas têm custo de SAN."},
 "Domínio Esotérico":{"detail":"Permite combinar dois catalisadores ritualísticos diferentes na mesma conjuração."},
@@ -153,7 +172,7 @@ export function enrichCatalog(catalog){
 export function hydrateDescriptions(c,catalog){
  for(const a of [...c.abilities,...c.items,...c.actions]){
   const x=catalog.find(x=>a.catalogId?x.id===a.catalogId:x.name===a.name&&['Classe','Origem'].includes(a.kind));
-  const n=notes[a.name]||x;if(a.kind==='Trilha')continue;if(a.kind==='Poder'&&!a.powerGroup)a.powerGroup=powerGroupOf(a,catalog);
+  const n=x||notes[a.name];if(a.kind==='Trilha')continue;if(a.kind==='Poder'&&!a.powerGroup)a.powerGroup=powerGroupOf(a,catalog);
   if(n?.detail&&(!a.detail||/^(Consulte|Conferir condições adicionais|Selecione a trilha|Ritual de [1-4]º círculo; consulte|Dados de conjuração indexados|Efeito conforme|Poder de .*consulte)/i.test(a.detail)))a.detail=n.detail;
   if(x?.affinityDetail&&!a.affinityDetail)a.affinityDetail=x.affinityDetail;
  }
@@ -167,7 +186,7 @@ export function powerGroupOf(x,catalog=[]){
  const p=ref||x;
  if(p.kind!=='Poder'&&x.kind!=='Poder')return 'class';
  if((p.element&&!['Especialista em Elemento','Mestre em Elemento'].includes(x.name))||p.requirements?.elementCount||['Sangue','Morte','Energia','Conhecimento','Medo','Variável'].includes(x.element)&&x.name!=='Especialista em Elemento'&&x.name!=='Mestre em Elemento')return 'paranormal';
- if(p.requirements?.className||['Treinamento em Perícia','Transcender'].includes(x.name))return 'class';
+ if(p.requirements?.className||['Treinamento em Perícia','Transcender','Especialista em Elemento','Mestre em Elemento'].includes(x.name))return 'class';
  return 'general';
 }
 export function uniquePowerChoices(list,group){
