@@ -40,8 +40,10 @@ export function desktopSourceLibrary(bridge){
  let state={folder:'',files:[],duplicates:[]},err='';
  const update=s=>{state=s;err='';return s;};
  const ready=bridge.library().then(update).catch(e=>{err=e?.message||'Biblioteca indisponível.';});
- return {desktop:true,bridge,ready,attached:id=>state.files.some(x=>x.id===id),info:id=>state.files.find(x=>x.id===id),folder:()=>state.folder,duplicates:()=>state.duplicates||[],persistent:()=>true,warning:()=>err,
+ return {desktop:true,bridge,ready,attached:id=>state.files.some(x=>x.id===id),info:id=>state.files.find(x=>x.id===id),folder:()=>state.folder,defaultFolder:()=>state.defaultFolder||'',auto:()=>state.auto===true,duplicates:()=>state.duplicates||[],persistent:()=>true,warning:()=>err,
  async chooseFolder(){await ready;return update(await bridge.chooseFolder());},
+ async autoLibrary(){await ready;return update(await bridge.autoLibrary());},
+ async openLibraryFolder(){await ready;return update(await bridge.openLibraryFolder());},
  async refresh(){await ready;return update(await bridge.refresh());},
  async clear(){await ready;return update(await bridge.clear());}};
 }
