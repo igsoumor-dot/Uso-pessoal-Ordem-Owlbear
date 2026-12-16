@@ -16,6 +16,7 @@ export function identifySourceFile(filename){
  return SOURCE_BOOKS.some(b=>b[0]===id)?id:null;
 }
 export function localSourceLibrary(){
+ if(globalThis.limiarDesktop)return desktopSourceLibrary(globalThis.limiarDesktop);
  const files=new Map(); let db=null,storageError='';
  function setFile(id,file){const prev=files.get(id);if(prev)URL.revokeObjectURL(prev.url);files.set(id,{url:URL.createObjectURL(file),name:file.name,size:file.size});}
  function transaction(mode,work){return new Promise((resolve,reject)=>{try{const tx=db.transaction('pdfs',mode),req=work(tx.objectStore('pdfs'));tx.oncomplete=()=>resolve(req?.result);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Falha ao armazenar PDF.'));}catch(e){reject(e);}});}
@@ -33,4 +34,14 @@ export function localSourceLibrary(){
    async detach(id){await ready;if(db)await transaction('readwrite',s=>s.delete(id));if(files.has(id)){URL.revokeObjectURL(files.get(id).url);files.delete(id);}},
    open(reference){const loc=sourceLocation(reference);if(!loc||!files.has(loc.id))throw Error('Associe o PDF correspondente na aba Fontes.');return files.get(loc.id).url+'#page='+loc.page+'&view=FitH';}
  };return api;
+}
+
+export function desktopSourceLibrary(bridge){
+ let state={folder:'',files:[],duplicates:[]},err='';
+ const update=s=>{state=s;err='';return s;};
+ const ready=bridge.library().then(update).catch(e=>{err=e?.message||'Biblioteca indisponível.';});
+ return {desktop:true,bridge,ready,attached:id=>state.files.some(x=>x.id===id),info:id=>state.files.find(x=>x.id===id),folder:()=>state.folder,duplicates:()=>state.duplicates||[],persistent:()=>true,warning:()=>err,
+ async chooseFolder(){await ready;return update(await bridge.chooseFolder());},
+ async refresh(){await ready;return update(await bridge.refresh());},
+ async clear(){await ready;return update(await bridge.clear());}};
 }

@@ -1,0 +1,48 @@
+name: Compilar Arquivo Limiar Desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'src/**'
+      - 'package.json'
+      - 'vite.config.js'
+      - 'tests/**'
+      - '.github/workflows/desktop.yml'
+permissions:
+  contents: read
+concurrency:
+  group: desktop-windows
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm test
+      - run: npm run build
+      - run: node desktop/prepare.mjs
+      - run: npm --prefix desktop install
+      - name: Validar abertura e visualizador de página
+        run: npm --prefix desktop run smoke
+      - run: npm --prefix desktop run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verificar executáveis
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem desktop/release -File -Filter '*.exe'
+          if ($files.Count -ne 2) { throw "Esperados instalador e executável portátil." }
+          $files | Get-FileHash -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arquivo-Limiar-Windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: desktop/release/*.exe
+          if-no-files-found: error
+          retention-days: 30

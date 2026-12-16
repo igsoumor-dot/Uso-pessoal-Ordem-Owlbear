@@ -1,0 +1,60 @@
+{
+  "name": "arquivo-limiar-desktop",
+  "productName": "Arquivo Limiar",
+  "version": "0.8.0",
+  "description": "Gerenciador de fichas de RPG e biblioteca pessoal offline",
+  "author": "Arquivo Limiar",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never",
+    "smoke": "electron smoke.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "br.arquivolimiar.desktop",
+    "productName": "Arquivo Limiar",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "library.cjs",
+      "dist/**/*",
+      "!**/*.pdf"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Arquivo-Limiar-${version}-Setup-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Arquivo-Limiar-${version}-Portable-${arch}.${ext}"
+    }
+  }
+}
