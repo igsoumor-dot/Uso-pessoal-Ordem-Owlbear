@@ -12,3 +12,24 @@ test('resumos atualizados e livro principal com nomes alternativos',()=>{const c
 
 test('DT por elemento combina especialização, item equipado e ajuste manual, sem alterar base',()=>{let c=normalize({className:'Ocultista',level:11,nex:65,progression:'separate',attributes:{PRE:3},ritualDTElements:{Sangue:1},abilities:[{name:'Especialista em Elemento',element:'Sangue'}],items:[{name:'Bastão de teste',dtElement:'Sangue',dtBonus:3,equipped:true}]});assert.equal(ritualDifficulty(c),24);assert.equal(ritualDifficulty(c,'Sangue'),30);assert.equal(ritualDifficulty(c,'Morte'),24);assert.equal(ritualDTBreakdown(c,'Sangue').sources.length,3);c.items[0].equipped=false;assert.equal(ritualDifficulty(c,'Sangue'),27);c.ritualDT=30;assert.equal(ritualDifficulty(c,'Sangue'),33);});
 test('Conduíte preenche nome, custo, referência e descrição editável',()=>{const c=normalize({className:'Ocultista',path:'Conduíte',level:13,nex:65,progression:'separate'});syncPathPowers(c,BASE_CATALOG,uid);assert.deepEqual(c.abilities.map(a=>a.cost),[2,4,0]);assert.match(c.abilities[0].detail,/alcance/);assert.ok(c.abilities.every(a=>a.source&&a.detail&&a.formula===''));c.abilities[0].detail='Minha alteração';syncPathPowers(c,BASE_CATALOG,uid);assert.equal(c.abilities[0].detail,'Minha alteração');});
+
+test('três grupos separam poderes e preservam índices de evolução',async()=>{
+ const {powerGroupOf,uniquePowerChoices,alphaByName}=await import('../src/sheet-catalog.js');
+ const catalog=enrichCatalog(BASE_CATALOG);
+ const group=n=>powerGroupOf(catalog.find(x=>x.name===n),catalog);
+ assert.equal(group('Artista Marcial'),'general');
+ assert.equal(group('Ritual Potente'),'class');
+ assert.equal(group('Sangue de Ferro'),'paranormal');
+ assert.equal(group('Conduíte'),'class');
+ assert.equal(powerGroupOf({kind:'Poder',name:'Especialista em Elemento',element:'Sangue'},catalog),'class');
+ assert.equal(powerGroupOf({kind:'Ritual',element:'Sangue'},catalog),'');
+ const list=uniquePowerChoices(catalog.filter(x=>x.kind==='Poder'&&group(x.name)==='general'),'general');
+ assert.equal(list.filter(x=>x.name==='Artista Marcial').length,1);
+ assert.deepEqual([{name:'Zelar'},{name:'Ás do Volante'},{name:'Acrobático'}].sort(alphaByName).map(x=>x.name),['Acrobático','Ás do Volante','Zelar']);
+});
+test('os 60 poderes de trilhas básicas possuem descrição e custo editáveis',async()=>{
+ const {PATH_NAMES,pathPower}=await import('../src/sheet-rules.js');
+ for(const path of Object.keys(PATH_NAMES))for(const level of [2,8,13,20]){
+  const p=pathPower(path,level);assert.ok(p.name&&p.source&&p.detail.length>12);assert.ok(!p.detail.startsWith('Habilidade da trilha'));assert.equal(typeof p.cost,'number');
+ }
+});
