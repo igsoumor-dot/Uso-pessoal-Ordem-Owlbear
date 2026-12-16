@@ -69,7 +69,7 @@ export function hydrateDescriptions(c,catalog){
  }
 }
 export function catalogMatches(x,group){return group==='rituals'?x.kind==='Ritual':group==='items'?x.kind==='Item':group==='actions'?x.kind==='Ação':x.kind==='Poder'||x.kind==='Trilha';}
-export function recordFromCatalog(x){return {id:uid(),catalogId:x.id,name:x.name,kind:x.kind==='Item'?(x.category||'Item'):x.kind,source:x.source||'',detail:x.detail||'',cost:x.cost||0,formula:x.formula||'',element:x.element||'',circle:x.circle||0,effects:normalizeModifiers(x.effects),ritualMeta:x.ritualMeta||{},variants:x.variants||[],affinityDetail:x.affinityDetail||'',verified:x.verified===true,indexedCost:x.indexedCost===true,active:true,equipped:false};}
+export function recordFromCatalog(x){return {id:uid(),catalogId:x.id,name:x.name,kind:x.kind==='Item'?(x.category||'Item'):x.kind,source:x.source||'',detail:x.detail||'',cost:x.cost||0,formula:x.formula||'',element:x.element||'',dtElement:x.dtElement||'',dtBonus:x.dtBonus||0,circle:x.circle||0,effects:normalizeModifiers(x.effects),ritualMeta:x.ritualMeta||{},variants:x.variants||[],affinityDetail:x.affinityDetail||'',verified:x.verified===true,indexedCost:x.indexedCost===true,active:true,equipped:false};}
 export function insertCatalogRecord(c,x){
  const issues=requirementsFor(c,x);if(issues.length)throw Error(issues.join('; '));
  const key=x.kind==='Item'?'items':x.kind==='Ação'?'actions':'abilities';
