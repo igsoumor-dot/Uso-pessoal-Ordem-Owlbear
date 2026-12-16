@@ -1,4 +1,4 @@
-# Arquivo Limiar · v0.9.0
+# Arquivo Limiar · v0.9.2
 
 ### Melhorias das fichas
 
@@ -182,3 +182,8 @@ A versão 0.8.0 mantém a interface e os backups JSON da versão web, mas pode r
 Requisitos para compilar: Windows x64, Node.js 22.13 ou posterior e internet durante a instalação de dependências. Execute na raiz: `npm install`, `npm --prefix desktop install`, `npm test`, `npm run desktop:start` para executar em desenvolvimento ou `npm run desktop:dist` para gerar os EXEs em desktop/release. O runtime depois funciona offline. O Electron fica separado do pacote web; o SDK Owlbear e a sincronização remota não são usados no desktop.
 
 O acervo e as automatizações ainda têm as limitações indicadas nas versões anteriores. O leitor não substitui a revisão das referências e o aplicativo não inclui cópias dos materiais protegidos. A biblioteca é acessada apenas no computador do usuário.
+
+
+### Poderes organizados (v0.9.2)
+
+A ficha apresenta três abas: Classe / Trilha (também inclui origem), Poderes gerais e Poderes paranormais. Registros existentes são classificados pelo catálogo; as escolhas da Evolução permanecem nos mesmos marcos, e a ficha exibe cada escolha no grupo correspondente. O seletor e as listas são ordenados em português e mostram os resumos junto aos nomes. Os quatro poderes reclassificados em Sobrevivendo ao Horror são gerais. As 15 trilhas básicas têm os 60 resumos dos marcos preenchidos. Poderes já indexados receberam resumos próprios, sem reproduzir o texto dos livros. Ainda há lacunas de catálogo em suplementos e Arquivos Secretos e efeitos situacionais que exigem conferência manual. As fontes PDF continuam locais.

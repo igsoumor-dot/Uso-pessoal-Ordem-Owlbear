@@ -14,7 +14,7 @@ export function inventorySummary(c){
  const suggested=rankForPrestige(c.prestige);
  const rank=PATENTS.find(p=>folded(p.name)===folded(c.rank))||suggested;
  const used=c.items.reduce((a,v)=>a+Math.max(0,Number(v.cost)||0),0);
- const base=c.attributes.FOR===0?2:5*c.attributes.FOR;
+ const strength=c.attributes.FOR+(c.abilities.some(a=>a.name==='Inventário Otimizado'&&a.active!==false)?c.attributes.INT:0);const base=strength===0?2:5*strength;
  const bonus=(c.evolution?.applied?.capacity||0);
  const capacity=c.capacityAuto!==false?Math.max(0,base+bonus+(Number(c.capacityAdjust)||0)):Math.max(0,Number(c.capacity)||0);
  const counts=Object.fromEntries(ITEM_CATEGORIES.map(k=>[k,0]));let uncategorized=0;
@@ -46,7 +46,7 @@ export function classMilestones(c){
  const add=(level,text)=>out.push({level,text,reached:l>=level});
  const steps=[1,5,11,17];
  if(c.className==='Combatente')steps.forEach((level,i)=>add(level,'Ataque Especial: bônus +'+[5,10,15,20][i]+'; custo '+[2,3,4,5][i]+' '+resource+'.'));
- if(c.className==='Especialista'){steps.forEach((level,i)=>add(level,'Perito: +1d'+[6,8,10,12][i]+'; custo '+[2,3,4,5][i]+' '+resource+'.'));add(1,'Eclético: possibilidade de realizar testes como treinado.');add(8,'Engenhosidade: acesso temporário ao grau veterano com Perito.');add(15,'Engenhosidade: acesso temporário ao grau expert com Perito.');}
+ if(c.className==='Especialista'){steps.forEach((level,i)=>add(level,'Perito: +1d'+[6,8,10,12][i]+'; custo '+[2,3,4,5][i]+' '+resource+'.'));add(1,'Eclético: possibilidade de realizar testes como treinado.');add(8,'Engenhosidade: Eclético com +2 PE/PD permite testar como veterano.');add(15,'Engenhosidade: Eclético com +4 PE/PD permite testar como expert.');}
  if(c.className==='Ocultista'){steps.forEach((level,i)=>add(level,'Escolhido pelo Outro Lado: libera '+(i+1)+'º círculo.'));add(1,'Três rituais iniciais, mais um por avanço de classe (total-base atual '+(l+2)+').');}
  return out.sort((a,b)=>a.level-b.level);
 }
@@ -67,9 +67,20 @@ export const PATH_NAMES={
  'Intuitivo':['Mente Sã','Presença Poderosa','Inabalável','Presença do Medo'],
  'Lâmina Paranormal':['Lâmina Maldita','Gladiador Paranormal','Conjuração Marcial','Lâmina do Medo']
 };
-const pathPages={'Aniquilador':27,'Comandante de Campo':28,'Guerreiro':28,'Operações Especiais':28,'Tropa de Choque':28,'Atirador de Elite':30,'Infiltrador':30,'Médico de Campo':31,'Negociador':31,'Técnico':31,'Conduíte':34,'Flagelador':34,'Graduado':35,'Intuitivo':35,'Lâmina Paranormal':35};
+const pathPages={'Aniquilador':26,'Comandante de Campo':27,'Guerreiro':27,'Operações Especiais':27,'Tropa de Choque':27,'Atirador de Elite':30,'Infiltrador':30,'Médico de Campo':31,'Negociador':31,'Técnico':31,'Conduíte':34,'Flagelador':34,'Graduado':35,'Intuitivo':35,'Lâmina Paranormal':35};
 // Original, concise gameplay descriptions; not a reproduction of the books.
 const occultPathDetails={
+"Aniquilador":[["Escolha uma arma favorita: sua categoria diminui em I.",0],["Redução da categoria da favorita passa a II. Cada opção de Técnica Secreta custa 2 PE/PD: alvo adicional adjacente ou +1 multiplicador de crítico.",2],["Adiciona opções à Técnica Secreta: +2 margem de ameaça (+5 se escolhida duas vezes) ou ignora 5 RD.",2],["Redução da favorita passa a III; +2 margem de ameaça e um dado extra de dano.",0]],
+"Comandante de Campo":[["Reação e 2 PE/PD permitem a um aliado próximo repetir um teste recém feito.",2],["Ação padrão; 1 PE/PD por aliado em alcance curto, até INT aliados. Cada um ganha movimento extra no próximo turno.",0],["Uma vez por rodada, reação e 2 PE/PD permitem um ataque extra após dano causado por aliado próximo. As duas habilidades anteriores passam a alcance médio.",2],["Ação padrão e 5 PE/PD: aliados visíveis em alcance médio recebem ação padrão extra no turno seguinte.",5]],
+"Guerreiro":[["+2 na margem de ameaça dos ataques corpo a corpo.",0],["Após bloquear, reação e 2 PE/PD permitem contra-ataque corpo a corpo.",2],["Após acertar, 1 PE/PD permite manobra como ação livre; bônus de empurrar conforme dano ou ataque extra após derrubar, pagando mais 1.",1],["Duplica os bônus numéricos de Ataque Especial em ataques corpo a corpo.",0]],
+"Operações Especiais":[["+5 Iniciativa e movimento extra na primeira rodada.",0],["Uma vez por rodada, 2 PE/PD permitem ataque adicional.",2],["Uma vez por rodada, 5 PE/PD concedem ação padrão ou movimento extra.",5],["Ação padrão adicional no começo de cada cena de combate.",0]],
+"Tropa de Choque":[["+1 PV por avanço de classe; soma VIG à RD do bloqueio.",0],["Reação e 1 PE/PD: oponente próximo faz Vontade (DT VIG) para não redirecionar ataque ao personagem. Requer estar ao alcance; sucesso protege o oponente pelo resto da cena.",1],["Reação e 2 PE/PD reduzem dano não paranormal à metade. A partir do nível 17, também funciona contra dano paranormal.",2],["Machucado: +5 Defesa e RD 5. Permite agir sob a condição morrendo, sem remover suas regras.",0]],
+"Atirador de Elite":[["Proficiência específica da trilha e INT somado ao dano das armas elegíveis.",0],["Ao usar Mirar, 1 PE/PD concede +2 margem de ameaça ao próximo ataque até o fim do turno seguinte.",1],["Com equipamento elegível, 2 PE/PD permitem manobras à distância; confira as opções na fonte.",2],["Acerto crítico com arma de fogo usa o valor máximo dos dados de dano.",0]],
+"Infiltrador":[["Uma vez por rodada, 1 PE/PD adiciona dano furtivo contra alvo elegível: 1d6, 2d6 no nível 8, 3d6 no 13 e 4d6 no 20.",1],["+5 Atletismo e Crime; permite esconder-se com deslocamento normal sem penalidade.",0],["Ação de movimento e 3 PE/PD para preparar Ataque Furtivo aprimorado; dobra os dados extras e pode impor condição mediante resistência (DT AGI).",3],["Gaste 3 PE/PD para evitar a penalidade de −15 em Furtividade após ação chamativa.",3]],
+"Médico de Campo":[["Ação padrão e kit de medicina: 2 PE/PD curam 2d10 PV de aliado adjacente. A cada marco seguinte, pode pagar +1 por +1d10.",2],["Ação padrão, kit e 2 PE/PD removem uma condição negativa elegível de aliado adjacente.",2],["Uma vez por rodada, aproxima-se de aliado ferido próximo como ação livre; após prestar assistência, ambos ganham +5 Defesa temporariamente. Carregar personagem custa metade dos espaços.",0],["Uma vez por cena, ação completa e 10 PE/PD permitem reanimação de personagem conforme condições da fonte.",10]],
+"Negociador":[["Ação completa e 1 PE/PD por alvo: teste social oposto à Vontade pode fascinar alvos enquanto mantiver concentração; resistência e imunidade conforme fonte.",0],["Ação padrão e 4 PE/PD: você e aliados próximos recebem +1d20 em perícias pela cena. Nível 13 permite gastar 8 para +2d20.",4],["Uma vez por missão, solicita um favor à rede de contatos, sujeito à aprovação do mestre.",0],["Gaste 5 PE/PD para reproduzir habilidade vista em aliado na cena; pague também seus custos e use seus próprios parâmetros.",5]],
+"Técnico":[["Capacidade de carga usa FOR + INT.",0],["Ação completa e 1 PE/PD: equipamento adjacente deixa de estar quebrado até fim da cena. Equipamentos gerais têm categoria reduzida em I.",1],["Ação completa e 2 PE/PD mais 2 por categoria permitem improvisar equipamento geral até o fim da cena.",0],["Ação de movimento e 3 PE/PD por categoria permitem recuperar um item não bélico do inventário, respeitando seus limites.",0]],
+
  'Conduíte':[
  ['Ao conjurar, acrescente 2 PE/PD para aumentar o alcance em uma faixa ou duplicar a área de efeito.',2],
  ['Uma vez por rodada, pague 4 PE/PD adicionais para realizar a conjuração como ação livre.',4],

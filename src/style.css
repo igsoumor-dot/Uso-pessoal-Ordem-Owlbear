@@ -24,3 +24,5 @@ details.ritual-version,details.edit-record{border-top:1px solid var(--line);padd
 
 /* Abas de ficha sempre visíveis, inclusive em janelas estreitas. */
 .tabs{flex-wrap:wrap;overflow:visible}.tabs button{flex:1 0 92px;min-width:92px}.category-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}.category-grid .entry{text-align:center;padding:10px 4px}.category-grid p{font-variant-numeric:tabular-nums;margin:6px 0}.limit-warning{color:#e3b26b}.stat small{display:block;font-size:12px;color:var(--muted);margin-top:6px}@media(max-width:650px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button{flex-basis:88px}}
+
+.power-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 16px;flex:1;min-width:0}.power-heading h3{margin:0;flex:0 1 auto}.power-heading p{flex:1 1 240px;line-height:1.5;margin:0;color:var(--text)}.picker-entry .power-heading{padding-right:8px}.sheet-entry .power-heading{margin-bottom:8px}
