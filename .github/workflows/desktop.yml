@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
       - run: node desktop/prepare.mjs
       - run: npm --prefix desktop install
+      - name: Validar abertura e visualizador de página
+        run: npm --prefix desktop run smoke
       - run: npm --prefix desktop run dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
