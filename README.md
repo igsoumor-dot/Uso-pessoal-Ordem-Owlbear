@@ -1,4 +1,11 @@
-# Arquivo Limiar · v0.7.0
+# Arquivo Limiar · v0.7.1
+
+## 0.7.1 — criação e fontes
+
+- Criação assistida começa com 1 em cada atributo; quatro pontos livres, ou cinco ao zerar um atributo. Total inicial final de 9 permanece obrigatório. A evolução continua separada.
+- Fontes: importação múltipla reconhece os nomes originais dos 11 PDFs. Os arquivos selecionados ficam no IndexedDB do navegador quando disponível; não são publicados nem incluídos nos backups. Cada dispositivo deve importar seus próprios PDFs uma vez.
+- Botões de consulta abrem o PDF local na página de referência dentro de uma janela, com opção de abrir no leitor do navegador. Alguns navegadores móveis não exibem PDF incorporado. Referências aproximadas ou incompletas ainda exigem localizar a regra nas páginas próximas.
+
 
 Site: https://igsoumor-dot.github.io/Uso-pessoal-Ordem-Owlbear/
 
