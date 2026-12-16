@@ -104,3 +104,10 @@ Esta entrega preserva o formato de ficha e o namespace de armazenamento das vers
 5. Teste o backend opcional com dois navegadores e revisões diferentes. Guarde o token em segredo. O servidor não foi implantado nem configurado com domínio próprio nesta entrega.
 
 Não envie dados pessoais, segredos ou PDFs integrais para um repositório público. O projeto é não oficial. Antes de distribuir conteúdo de terceiros, verifique suas licenças e permissões.
+
+## Versão 0.5.0 — teste de mesa
+
+- Criação mantém 9 pontos iniciais (5 naturais e 4 livres); aumentos nos níveis 4, 10, 16 e 19. No modo separado, requisitos comuns usam nível e poderes paranormais usam NEX real por padrão.
+- Fórmula única de recursos. Novas fichas assistidas recalculam automaticamente; fichas antigas podem ativar o recálculo na aba Evolução, registrando a base atual e preservando diferenças manuais. Ganhos de recursos omitidos (por exemplo, Transcender) são informados explicitamente pelo jogador. Efeitos reconhecidos podem ser automatizados separadamente. As alterações de exposição do suplemento permanecem opcionais.
+- Módulos JSON aceitam elemento, círculo, requisitos elementais, repetição e efeitos numéricos declarativos. O índice de 387 registros ainda não foi integralmente revisado; efeitos específicos não reconhecidos continuam manuais.
+- Antes de testar, exporte um backup. Compare a criação e a evolução, especialmente troca de modo de recursos, bônus manuais e fichas importadas. A homologação em sala real ainda é necessária. A publicação do Pages depende da aprovação dos testes e do build no workflow.
