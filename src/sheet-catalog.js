@@ -64,7 +64,7 @@ export function hydrateDescriptions(c,catalog){
  for(const a of [...c.abilities,...c.items,...c.actions]){
   const x=catalog.find(x=>a.catalogId?x.id===a.catalogId:x.name===a.name&&['Classe','Origem'].includes(a.kind));
   const n=notes[a.name]||x;if(a.kind==='Trilha')continue;
-  if(n?.detail&&(!a.detail||/^(Consulte|Ritual de [1-4]º círculo; consulte|Efeito conforme|Poder de .*consulte)/i.test(a.detail)))a.detail=n.detail;
+  if(n?.detail&&(!a.detail||/^(Consulte|Ritual de [1-4]º círculo; consulte|Dados de conjuração indexados|Efeito conforme|Poder de .*consulte)/i.test(a.detail)))a.detail=n.detail;
   if(x?.affinityDetail&&!a.affinityDetail)a.affinityDetail=x.affinityDetail;
  }
 }
