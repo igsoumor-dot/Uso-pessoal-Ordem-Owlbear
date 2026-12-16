@@ -1,4 +1,9 @@
-# Arquivo Limiar · v0.8.0
+# Arquivo Limiar · v0.8.1
+
+### Biblioteca automática (desktop)
+
+Na primeira abertura, a versão portátil procura PDFs na pasta `Livros` ao lado do executável e também em `Documentos/Arquivo Limiar/Livros`. A aba Fontes permite abrir a pasta padrão, localizar automaticamente ou escolher outra pasta. Uma configuração manual anterior permanece válida. Os arquivos originais são acessados localmente; nenhum PDF está incluído no instalador ou repositório.
+
 
 ## 0.7.1 — criação e fontes
 
