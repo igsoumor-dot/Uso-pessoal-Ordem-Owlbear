@@ -1,4 +1,19 @@
-# Arquivo Limiar · v0.6.0
+# Arquivo Limiar · v0.7.0
+
+Site: https://igsoumor-dot.github.io/Uso-pessoal-Ordem-Owlbear/
+
+## Atualização de acervo — 0.7.0
+
+- Foram consultados o Livro de Regras v1.1, Sobrevivendo ao Horror e Arquivos Secretos 01, 02, 03, 04, 05, 06, 07, 09 e 11. Nenhum PDF ou arte dos livros foi copiado ao repositório.
+- Compêndio-base ampliado para 429 registros: 108 rituais, 141 poderes e demais categorias. Foram indexadas 169 variantes de conjuração com custos e requisitos encontrados nas fontes. Há resumos próprios para parte dos efeitos e poderes; não é uma edição integral dos livros.
+- Área do Mestre: 162 modelos parciais de ameaça, incluindo 152 novos modelos com estatísticas-base. Perícias, ações, habilidades especiais e exceções ainda exigem consulta em boa parte das fichas. Não usar como se fossem fichas completas.
+- Fontes: associe os PDFs próprios no navegador, durante a sessão, e use o botão de consulta na ficha ou no seletor. O sistema abre a página impressa indicada (ou o início do documento se só existir uma referência geral); não envia arquivos para servidores.
+- NEX separado: recursos-base e progressão usam nível; efeitos de Sangue de Ferro e Potencial Aprimorado escalam com NEX real. Afinidade automática conforme regra da mesa. Precognição, Sensitivo e Visão do Oculto acrescentados ao motor de efeitos reconhecidos.
+- A versão não inclui revisão integral de itens, trilhas, poderes de suplementos, ameaças e ações especiais. Registros parciais permanecem sinalizados. O workflow do Pages executa testes e build antes de publicar.
+
+---
+
+## Histórico de versões
 
 **Site de fichas de Ordem Paranormal RPG, não oficial.** A aplicação funciona no navegador sem Owlbear, com armazenamento local e backups JSON. A integração Owlbear é opcional.
 
