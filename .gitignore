@@ -4,3 +4,10 @@ dist/
 
 data/
 .env
+
+# Arquivos pessoais e saídas de distribuição
+*.pdf
+*.PDF
+desktop/release/
+desktop/dist/
+*.exe
