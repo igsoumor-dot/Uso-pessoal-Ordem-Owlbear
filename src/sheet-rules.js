@@ -64,8 +64,8 @@ export function syncPathPowers(c,catalog,uid){
  const eligible=new Map([2,8,13,20].filter(l=>entry&&l<=effectiveLevel(c)&&pathPower(c.path,l)).map(l=>['t'+l,l]));
  c.abilities=c.abilities.filter(a=>!a.autoPath||eligible.has(a.slot)&&a.catalogId===entry?.id);
  for(const [slot,l] of eligible){
-  const data=pathPower(c.path,l),old=c.abilities.find(a=>a.slot===slot);
-  if(old){if(old.autoPath||old.name.startsWith(c.path+' · ')||old.name===data.name){if(old.name!==data.name||!old.detail||/consulte|selecione/i.test(old.detail))Object.assign(old,data);old.autoPath=true;old.catalogId=entry.id;}continue;}
+  const data=pathPower(c.path,l),old=c.abilities.find(a=>a.slot===slot)||c.abilities.find(a=>!a.slot&&a.name===data.name&&a.kind==='Trilha');
+  if(old){if(old.autoPath||old.name.startsWith(c.path+' · ')||old.name===data.name){if(old.name!==data.name||!old.detail||/consulte|selecione/i.test(old.detail))Object.assign(old,data);old.autoPath=true;old.catalogId=entry.id;old.slot=slot;}continue;}
   if(c.abilities.length<200)c.abilities.push({id:uid(),...data,kind:'Trilha',slot,catalogId:entry.id,autoPath:true,active:true});
  }
 }
