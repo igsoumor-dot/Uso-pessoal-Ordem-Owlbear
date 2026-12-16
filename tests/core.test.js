@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fresh,normalize,defense,checkRoll,formulaRoll,publicCopy,parseBackup,SKILLS} from '../src/core.js';
+const sequence=(...n)=>()=>n.shift();
+test('28 perícias e atributos padrão',()=>{assert.equal(SKILLS.length,28);assert.equal(fresh().attributes.AGI,1);});
+test('atributo positivo escolhe maior e soma modificadores',()=>{const r=checkRoll(3,5,2,0,20,sequence(.1,.7,.3));assert.deepEqual(r.dice,[3,15,7]);assert.equal(r.total,22);assert.equal(r.success,true);});
+test('atributo zero escolhe o menor de dois',()=>{const r=checkRoll(0,5,0,0,15,sequence(.8,.2));assert.equal(r.chosen,5);assert.equal(r.total,10);assert.equal(r.success,false);});
+test('20 natural é sucesso automático',()=>{assert.equal(checkRoll(1,0,0,0,99,()=>.99).success,true);});
+test('DT igual ao resultado é sucesso',()=>{assert.equal(checkRoll(1,5,0,0,11,()=>.25).success,true);});
+test('dados extras e penalidade',()=>{assert.equal(checkRoll(1,0,0,2,null,()=>.1).dice.length,3);assert.equal(checkRoll(1,0,0,-1,null,()=>.1).dice.length,2);assert.equal(checkRoll(3,0,0,-3,null,()=>.1).dice.length,6);});
+test('fórmula com várias parcelas e sinal',()=>{assert.equal(formulaRoll('2d6 + 3 - 1d4',()=>.5).total,8);});
+test('fórmula não executa código e restringe volume',()=>{for(const x of ['alert(1)','1000d20','2d0','2d6*4',''])assert.throws(()=>formulaRoll(x));});
+test('defesa e PD preservados',()=>{const c=normalize({name:'Teste',mode:'PD',attributes:{AGI:3},defEquip:5,defOther:2,resources:{PD:{current:12,max:15}}});assert.equal(defense(c),20);assert.equal(c.resources.PD.current,12);});
+test('backup restaura campos e rejeita estrutura incorreta',()=>{const c=fresh('Agente');c.notes='segredo';assert.equal(parseBackup(JSON.stringify({characters:[c]}))[0].notes,'segredo');assert.throws(()=>parseBackup('{"foo":4}'));});
+test('publicação exclui anotações privadas',()=>{const c=fresh();c.notes='segredo';c.concept='privado';const p=publicCopy(c);assert.equal(p.notes,'');assert.equal(p.concept,'');assert.equal(Object.keys(p.skills).length,0);});
+test('normalização protege números e graus inválidos',()=>{const c=normalize({name:'X',attributes:{AGI:-9},skills:{Acrobacia:{training:999}},nex:200});assert.equal(c.attributes.AGI,0);assert.equal(c.skills.Acrobacia.training,0);assert.equal(c.nex,100);});

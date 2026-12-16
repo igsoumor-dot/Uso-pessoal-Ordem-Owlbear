@@ -1,0 +1,1 @@
+{"schema":"limiar-compendium","version":1,"name":"Exemplo de mesa","entries":[{"name":"Intuição Aguçada","kind":"Poder","source":"Homebrew de exemplo","detail":"Efeito a definir pelo mestre.","requirements":{"minLevel":3,"attributes":{"INT":2},"skills":{"Intuição":5}}},{"name":"Caderno de pistas","kind":"Item","detail":"Anotações da investigação.","cost":1}]}

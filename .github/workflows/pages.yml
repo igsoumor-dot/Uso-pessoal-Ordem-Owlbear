@@ -1,0 +1,39 @@
+name: Publicar Arquivo Limiar
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm test
+      - uses: actions/configure-pages@v5
+      - run: |
+          name="${GITHUB_REPOSITORY#*/}"
+          export LIMIAR_ORIGIN="https://${GITHUB_REPOSITORY_OWNER,,}.github.io"
+          if [ "$name" = "${GITHUB_REPOSITORY_OWNER}.github.io" ]; then
+            LIMIAR_BASE=/ npm run build
+          else
+            LIMIAR_BASE="/$name/" npm run build
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deployment

@@ -1,0 +1,218 @@
+
+> arquivo-limiar@0.4.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: criador combate válido e PD
+ok 1 - criador combate válido e PD
+  ---
+  duration_ms: 3.886887
+  type: 'test'
+  ...
+# Subtest: orçamento e limites de atributos
+ok 2 - orçamento e limites de atributos
+  ---
+  duration_ms: 0.709164
+  type: 'test'
+  ...
+# Subtest: sobreposição origem e classe gera escolha adicional
+ok 3 - sobreposição origem e classe gera escolha adicional
+  ---
+  duration_ms: 0.246343
+  type: 'test'
+  ...
+# Subtest: pré-requisitos combinados
+ok 4 - pré-requisitos combinados
+  ---
+  duration_ms: 0.653903
+  type: 'test'
+  ...
+# Subtest: importação modular rejeita requisitos inválidos
+ok 5 - importação modular rejeita requisitos inválidos
+  ---
+  duration_ms: 0.851524
+  type: 'test'
+  ...
+# Subtest: IDs de registros sobrevivem à normalização
+ok 6 - IDs de registros sobrevivem à normalização
+  ---
+  duration_ms: 0.392138
+  type: 'test'
+  ...
+# Subtest: HTTPS obrigatório fora de loopback
+ok 7 - HTTPS obrigatório fora de loopback
+  ---
+  duration_ms: 0.448561
+  type: 'test'
+  ...
+# Subtest: servidor real: autenticação, revisão, persistência e CORS
+ok 8 - servidor real: autenticação, revisão, persistência e CORS
+  ---
+  duration_ms: 62.629394
+  type: 'test'
+  ...
+# Subtest: nível e NEX padrão: 20 equivale a 99
+ok 9 - nível e NEX padrão: 20 equivale a 99
+  ---
+  duration_ms: 0.722675
+  type: 'test'
+  ...
+# Subtest: separação de nível/NEX e PD
+ok 10 - separação de nível/NEX e PD
+  ---
+  duration_ms: 0.533116
+  type: 'test'
+  ...
+# Subtest: pré-requisito de classe por nível, paranormal por NEX real
+ok 11 - pré-requisito de classe por nível, paranormal por NEX real
+  ---
+  duration_ms: 0.218572
+  type: 'test'
+  ...
+# Subtest: inventário preserva meio espaço
+ok 12 - inventário preserva meio espaço
+  ---
+  duration_ms: 0.314784
+  type: 'test'
+  ...
+# Subtest: NEX zero permitido quando separado, atributos de evolução obrigatórios
+ok 13 - NEX zero permitido quando separado, atributos de evolução obrigatórios
+  ---
+  duration_ms: 0.530512
+  type: 'test'
+  ...
+# Subtest: 28 perícias e atributos padrão
+ok 14 - 28 perícias e atributos padrão
+  ---
+  duration_ms: 8.028459
+  type: 'test'
+  ...
+# Subtest: atributo positivo escolhe maior e soma modificadores
+ok 15 - atributo positivo escolhe maior e soma modificadores
+  ---
+  duration_ms: 0.907176
+  type: 'test'
+  ...
+# Subtest: atributo zero escolhe o menor de dois
+ok 16 - atributo zero escolhe o menor de dois
+  ---
+  duration_ms: 0.1632
+  type: 'test'
+  ...
+# Subtest: 20 natural é sucesso automático
+ok 17 - 20 natural é sucesso automático
+  ---
+  duration_ms: 0.118174
+  type: 'test'
+  ...
+# Subtest: DT igual ao resultado é sucesso
+ok 18 - DT igual ao resultado é sucesso
+  ---
+  duration_ms: 0.30508
+  type: 'test'
+  ...
+# Subtest: dados extras e penalidade
+ok 19 - dados extras e penalidade
+  ---
+  duration_ms: 0.34649
+  type: 'test'
+  ...
+# Subtest: fórmula com várias parcelas e sinal
+ok 20 - fórmula com várias parcelas e sinal
+  ---
+  duration_ms: 0.899956
+  type: 'test'
+  ...
+# Subtest: fórmula não executa código e restringe volume
+ok 21 - fórmula não executa código e restringe volume
+  ---
+  duration_ms: 0.296748
+  type: 'test'
+  ...
+# Subtest: defesa e PD preservados
+ok 22 - defesa e PD preservados
+  ---
+  duration_ms: 1.077557
+  type: 'test'
+  ...
+# Subtest: backup restaura campos e rejeita estrutura incorreta
+ok 23 - backup restaura campos e rejeita estrutura incorreta
+  ---
+  duration_ms: 0.752228
+  type: 'test'
+  ...
+# Subtest: publicação exclui anotações privadas
+ok 24 - publicação exclui anotações privadas
+  ---
+  duration_ms: 2.316913
+  type: 'test'
+  ...
+# Subtest: normalização protege números e graus inválidos
+ok 25 - normalização protege números e graus inválidos
+  ---
+  duration_ms: 0.4687
+  type: 'test'
+  ...
+# Subtest: marcos por nível e não NEX
+ok 26 - marcos por nível e não NEX
+  ---
+  duration_ms: 5.066815
+  type: 'test'
+  ...
+# Subtest: controle de escolha, duplicidade e nível do marco
+ok 27 - controle de escolha, duplicidade e nível do marco
+  ---
+  duration_ms: 1.630812
+  type: 'test'
+  ...
+# Subtest: trilha registra marcos separados e impede outra trilha
+ok 28 - trilha registra marcos separados e impede outra trilha
+  ---
+  duration_ms: 0.442071
+  type: 'test'
+  ...
+# Subtest: pré-requisito por elemento
+ok 29 - pré-requisito por elemento
+  ---
+  duration_ms: 0.496983
+  type: 'test'
+  ...
+# Subtest: alterações de exposição e supressão de penalidades
+ok 30 - alterações de exposição e supressão de penalidades
+  ---
+  duration_ms: 0.35951
+  type: 'test'
+  ...
+# Subtest: efeitos idempotentes e reversíveis após normalização
+ok 31 - efeitos idempotentes e reversíveis após normalização
+  ---
+  duration_ms: 1.205766
+  type: 'test'
+  ...
+# Subtest: recalcular recursos mantém déficit e usa nível real
+ok 32 - recalcular recursos mantém déficit e usa nível real
+  ---
+  duration_ms: 0.430494
+  type: 'test'
+  ...
+# Subtest: aprender ritual aumenta NEX pelo círculo, sem ultrapassar 99
+ok 33 - aprender ritual aumenta NEX pelo círculo, sem ultrapassar 99
+  ---
+  duration_ms: 0.563911
+  type: 'test'
+  ...
+# Subtest: registro de evolução e efeitos não se perdem no backup
+ok 34 - registro de evolução e efeitos não se perdem no backup
+  ---
+  duration_ms: 2.323844
+  type: 'test'
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 193.052687

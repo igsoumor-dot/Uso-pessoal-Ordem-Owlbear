@@ -1,0 +1,15 @@
+{
+  "name": "Arquivo Limiar",
+  "version": "0.4.0",
+  "manifest_version": 1,
+  "author": "Juby",
+  "description": "Diretório de fichas e testes para Ordem Paranormal RPG.",
+  "icon": "/icon.svg",
+  "action": {
+    "title": "Arquivo Limiar",
+    "icon": "/icon.svg",
+    "popover": "/",
+    "width": 440,
+    "height": 650
+  }
+}
