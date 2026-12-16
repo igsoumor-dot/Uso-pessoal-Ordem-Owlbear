@@ -13,6 +13,15 @@ export const REVIEWED_RITUALS=[
  ritual('tremeluzir','Tremeluzir',2,'Energia',55,'Permite atravessar matéria sólida mediante uma ação de movimento por objeto, com chance de falha de 25%. Não concede incorporeidade. Em perseguição, permite cortar caminho sem penalidade em Atletismo. Causa 1d4 de Energia por rodada, ignorando resistência; terminar dentro de um objeto causa mais 1d4.',{execution:'Padrão',range:'Pessoal',target:'Você',duration:'Sustentada'},[v('Discente',6,'Alcance toque; um ser voluntário.'),v('Verdadeiro',10,'Alcance curto; até cinco seres voluntários.',4)])
 ];
 const notes={
+ 'Incansável':{detail:'Uma ação adicional de investigação por cena pagando 2 pontos; use FOR ou AGI no teste.'},
+ 'Presteza Atlética':{detail:'Ao facilitar investigação, 1 ponto permite usar FOR ou AGI; sucesso também concede dado extra ao aliado beneficiado.'},
+ 'Reflexos Defensivos':{detail:'+2 em Defesa e testes de resistência; requer AGI 2.'},
+ 'Conhecimento Aplicado':{detail:'Gaste 2 pontos para usar INT como atributo-base em teste de perícia elegível.'},
+ 'Mochila de Utilidades':{detail:'Escolha um item elegível: diminui sua categoria e seu espaço ocupado em uma unidade.'},
+ 'Movimento Tático':{detail:'Gaste 1 ponto para ignorar limitações de movimento por escalada ou terreno difícil até o fim do turno.'},
+ 'Na Trilha Certa':{detail:'Após sucesso na busca de pista, pode pagar recurso para somar dados no próximo teste; bônus e custo crescem com a sequência.'},
+ 'Nerd':{detail:'Uma vez por cena, pague 2 pontos e teste Atualidades DT 20 para obter uma informação útil do mestre.'},
+
  'Ataque Especial':{detail:'Gaste PE/PD para obter o bônus de classe em ataque ou dano; consulte o marco atual na Evolução.'},
  'Eclético':{detail:'Permite testar uma perícia não treinada como treinado mediante custo de recurso.'},
  'Perito':{detail:'Escolha duas perícias elegíveis; adicione o dado de bônus correspondente ao marco atual pagando o custo.'},
