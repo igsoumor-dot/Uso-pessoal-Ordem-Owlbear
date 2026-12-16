@@ -1,3 +1,4 @@
+import {RITUAL_INDEX} from './ritual-index.js';
 import {uid,normalizeModifiers} from './core.js';
 import {requirementsFor} from './catalog.js';
 import {refreshDerived,learnRitual} from './evolution.js';
@@ -23,11 +24,11 @@ const notes={
 };
 export function enrichCatalog(catalog){
  const out=catalog.map(x=>({...x,...(notes[x.name]||{}),...((x.name==='Vitalidade Reforçada'||x.name==='Vontade Inabalável')?{automation:true}:{})}));
- for(const r of REVIEWED_RITUALS){const i=out.findIndex(x=>x.kind==='Ritual'&&x.name===r.name);if(i<0)out.push(r);else out[i]={...out[i],...r,id:out[i].id};}
+ for(const r of [...RITUAL_INDEX,...REVIEWED_RITUALS]){const i=out.findIndex(x=>x.kind==='Ritual'&&x.name===r.name);if(i<0)out.push(r);else out[i]={...out[i],...r,id:out[i].id};}
  return out;
 }
 export function catalogMatches(x,group){return group==='rituals'?x.kind==='Ritual':group==='items'?x.kind==='Item':group==='actions'?x.kind==='Ação':x.kind==='Poder'||x.kind==='Trilha';}
-export function recordFromCatalog(x){return {id:uid(),catalogId:x.id,name:x.name,kind:x.kind==='Item'?(x.category||'Item'):x.kind,source:x.source||'',detail:x.detail||'',cost:x.cost||0,formula:x.formula||'',element:x.element||'',circle:x.circle||0,effects:normalizeModifiers(x.effects),ritualMeta:x.ritualMeta||{},variants:x.variants||[],affinityDetail:x.affinityDetail||'',verified:x.verified===true,active:true,equipped:false};}
+export function recordFromCatalog(x){return {id:uid(),catalogId:x.id,name:x.name,kind:x.kind==='Item'?(x.category||'Item'):x.kind,source:x.source||'',detail:x.detail||'',cost:x.cost||0,formula:x.formula||'',element:x.element||'',circle:x.circle||0,effects:normalizeModifiers(x.effects),ritualMeta:x.ritualMeta||{},variants:x.variants||[],affinityDetail:x.affinityDetail||'',verified:x.verified===true,indexedCost:x.indexedCost===true,active:true,equipped:false};}
 export function insertCatalogRecord(c,x){
  const issues=requirementsFor(c,x);if(issues.length)throw Error(issues.join('; '));
  const key=x.kind==='Item'?'items':x.kind==='Ação'?'actions':'abilities';
@@ -40,4 +41,4 @@ export function insertCatalogRecord(c,x){
 }
 export function availableCircle(c){if(c.ritualCircle>0)return c.ritualCircle;if(c.className!=='Ocultista')return 0;const l=c.progression==='separate'?c.level:(c.nex>=99?20:Math.floor(c.nex/5));return l>=17?4:l>=11?3:l>=5?2:1;}
 export function ritualOptions(c,x){return [{name:'Normal',cost:x.cost,detail:x.detail,minCircle:x.circle||0,affinity:false},...(x.variants||[])].map(v=>({...v,issues:[...(Math.max(x.circle||0,v.minCircle||0)>availableCircle(c)?['Acesso ao '+Math.max(x.circle||0,v.minCircle||0)+'º círculo não registrado']:[]),...(v.affinity&&(c.nex<50||c.affinity!==x.element)?['Afinidade com '+x.element+' exigida']:[])]}));}
-export function spendRitual(c,x,variant){if(x.kind!=='Ritual'||!x.verified)throw Error('Custo não conferido; use o campo manual.');const v=ritualOptions(c,x).find(v=>v.name===variant);if(!v||v.issues.length)throw Error(v?.issues.join('; ')||'Versão indisponível.');const k=c.mode==='PD'?'PD':'PE',r=c.resources[k];if(!Number.isInteger(v.cost)||v.cost<0||r.current<v.cost)throw Error('Recurso insuficiente ou custo inválido.');r.current-=v.cost;return v.cost;}
+export function spendRitual(c,x,variant){if(x.kind!=='Ritual'||(!x.verified&&!x.indexedCost))throw Error('Custo não conferido; use o campo manual.');const v=ritualOptions(c,x).find(v=>v.name===variant);if(!v||v.issues.length)throw Error(v?.issues.join('; ')||'Versão indisponível.');const k=c.mode==='PD'?'PD':'PE',r=c.resources[k];if(c.limit>0&&v.cost>c.limit)throw Error('Custo acima do limite de gasto por turno.');if(!Number.isInteger(v.cost)||v.cost<0||r.current<v.cost)throw Error('Recurso insuficiente ou custo inválido.');r.current-=v.cost;return v.cost;}
