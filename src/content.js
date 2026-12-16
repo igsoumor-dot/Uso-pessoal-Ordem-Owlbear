@@ -63,3 +63,5 @@ for(const x of entries.filter(x=>x.kind==='Poder'&&['Artista Marcial','Combater 
  if(x.name==='Tiro Certeiro')x.requirements.skills={Pontaria:5};
 }
 for(const x of entries.filter(x=>x.name==='Foco em Perícia'))x.repeatable=true;
+
+power('Minha Dor me Impulsiona',SAH+' · p. 26',cls('Ocultista',att('VIG',2)));power('Nos Olhos do Monstro',SAH+' · p. 26',cls('Ocultista'));power('Olhar Sinistro',SAH+' · p. 26',cls('Ocultista',att('PRE',1)));power('Sentido Premonitório',SAH+' · p. 26',cls('Ocultista'));
