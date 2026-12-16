@@ -1,3 +1,4 @@
+export const THREAT_INDEX=(()=>{
 // Dados numéricos e referências. Entradas parciais não simulam habilidades ausentes.
 // nome|página|VD|PV|DEF|deslocamento|AGI FOR INT PRE VIG|elementos|tamanho
 const BASE=`Aberração de Carne|182|40|70|19|9|13013|S|G
@@ -154,6 +155,8 @@ Chloe Grey|33|140|170|29|9|32332|R|M
 Ryder Staten|34|200|320|34|9|43223|R|M`;
 const elements={S:'Sangue',M:'Morte',C:'Conhecimento',E:'Energia',R:'Realidade',T:'Transmissão'},sizes={I:'Minúscula',P:'Pequena',M:'Média',G:'Grande',E:'Enorme',C:'Colossal'};
 const groups=[['Livro básico v1.1','base',BASE],['Sobrevivendo ao Horror','sah',SAH],['Arquivos Secretos 01 v1.2','as01',AS01],['Arquivos Secretos 02 v1.1','as02',AS02],['Arquivos Secretos 03 v1.1','as03',AS03],['Arquivos Secretos 04 v1.1','as04',AS04],['Arquivos Secretos 05 v1.1','as05',AS05],['Arquivos Secretos 06 v1.1','as06',AS06],['Arquivos Secretos 07','as07',AS07],['Arquivos Secretos 09 v1.1','as09',AS09]];
-export const THREAT_INDEX=groups.flatMap(([source,prefix,rows])=>rows.split('\n').map((row,i)=>{
+return groups.flatMap(([source,prefix,rows])=>rows.split('\n').map((row,i)=>{
  const [name,page,vd,pv,def,movement,attrs,el,size]=row.split('|');return {id:'threat-index-'+prefix+'-'+i,name,source:source+' · p. '+page,vd:Number(vd),pv:Number(pv),def:Number(def),movement:Number(movement),attributes:Object.fromEntries(['AGI','FOR','INT','PRE','VIG'].map((k,i)=>[k,Number(attrs[i])])),element:[...el].map(k=>elements[k]).join(' / '),size:sizes[size]||'',checks:{},partial:true,statsOnly:true};
 }));
+
+})();
