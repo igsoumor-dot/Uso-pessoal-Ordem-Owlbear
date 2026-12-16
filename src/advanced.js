@@ -1,12 +1,13 @@
 import {ATTR,SKILLS,ORIGINS,uid,normalize} from './core.js';
 import {BASE_CATALOG,ALL_ORIGINS,CLASS_RULES,buildPlan,buildCharacter,initialResources,progression,finalAttributes,requirementsFor,parsePack} from './catalog.js';
+import {enrichCatalog} from './sheet-catalog.js';
 import {refreshDerived} from './evolution.js';
 import {syncRequest} from './sync.js';
 export function advancedUI(api){
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let d, search='',filter='',sourceFilter='',packs=[],target='',remote=null,config={url:'',token:''},busy=false;
 try{packs=JSON.parse(localStorage.getItem('limiar-packs-v1')||'[]');if(!Array.isArray(packs))packs=[];}catch{}
-const catalog=()=>[...BASE_CATALOG,...packs.flatMap(p=>p.entries||[])];
+const catalog=()=>enrichCatalog([...BASE_CATALOG,...packs.flatMap(p=>p.entries||[])]);
 const button=(label,a,extra='')=>`<button type="button" data-adv="${a}" ${extra}>${label}</button>`;
 const opts=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
 const input=(label,k,v,type='text',extra='')=>`<label class="field"><span>${label}</span><input data-build="${k}" type="${type}" value="${esc(v)}" ${extra}></label>`;
