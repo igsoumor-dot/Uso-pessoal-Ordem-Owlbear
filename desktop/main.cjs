@@ -1,21 +1,31 @@
 'use strict';
-const {app,BrowserWindow,ipcMain,dialog,protocol,net,session}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,protocol,net,session,shell}=require('electron');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
-const {scanDirectory,publicLibrary,safeReadRange}=require('./library.cjs');
+const {scanDirectory,publicLibrary,safeReadRange,discoverLibrary}=require('./library.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'limiar',privileges:{standard:true,secure:true,supportFetchAPI:true,codeCache:true,allowServiceWorkers:false,corsEnabled:true}}]);
 const appRoot=path.join(__dirname,'dist'), appURL='limiar://app/index.html';
-let win=null, scan=null, folder='';
+let win=null, scan=null, folder='',auto=true;
 const configPath=()=>path.join(app.getPath('userData'),'library.json');
-async function saveFolder(){const file=configPath();await fs.writeFile(file+'.tmp',JSON.stringify({folder}),'utf8');await fs.rename(file+'.tmp',file);}
-async function refresh(){scan=null;if(folder){try{scan=await scanDirectory(folder);}catch{}}return {...publicLibrary(scan),folder};}
+async function saveFolder(){const file=configPath();await fs.writeFile(file+'.tmp',JSON.stringify({folder,auto}),'utf8');await fs.rename(file+'.tmp',file);}
+const defaultFolder=()=>path.join(app.getPath('documents'),'Arquivo Limiar','Livros');
+const candidates=()=>[path.join(process.env.PORTABLE_EXECUTABLE_DIR||path.dirname(app.getPath('exe')),'Livros'),defaultFolder()];
+const libraryState=()=>({...publicLibrary(scan),folder,defaultFolder:defaultFolder(),auto});
+async function refresh(){
+ scan=null;
+ if(folder&&!auto){try{scan=await scanDirectory(folder);}catch{}}
+ if(auto){scan=await discoverLibrary(candidates());folder=scan?.root||'';}
+ return libraryState();
+}
 function trusted(event){if(!win||event.sender!==win.webContents||event.senderFrame?.url!==appURL)throw Error('Origem não autorizada.');}
 function registerIPC(){
- ipcMain.handle('limiar:library',event=>{trusted(event);return {...publicLibrary(scan),folder};});
- ipcMain.handle('limiar:choose-folder',async event=>{trusted(event);const result=await dialog.showOpenDialog(win,{title:'Selecione a pasta dos seus livros de RPG',properties:['openDirectory']});if(result.canceled)return {...publicLibrary(scan),folder};const next=await scanDirectory(result.filePaths[0]);folder=next.root;scan=next;await saveFolder();return publicLibrary(scan);});
+ ipcMain.handle('limiar:library',event=>{trusted(event);return libraryState();});
+ ipcMain.handle('limiar:choose-folder',async event=>{trusted(event);const result=await dialog.showOpenDialog(win,{title:'Selecione a pasta dos seus livros de RPG',properties:['openDirectory']});if(result.canceled)return libraryState();const next=await scanDirectory(result.filePaths[0]);folder=next.root;scan=next;auto=false;await saveFolder();return libraryState();});
  ipcMain.handle('limiar:refresh-library',async event=>{trusted(event);return refresh();});
- ipcMain.handle('limiar:clear-library',async event=>{trusted(event);folder='';scan=null;await saveFolder();return publicLibrary(scan);});
+ ipcMain.handle('limiar:clear-library',async event=>{trusted(event);folder='';scan=null;auto=false;await saveFolder();return libraryState();});
+ ipcMain.handle('limiar:auto-library',async event=>{trusted(event);auto=true;await refresh();await saveFolder();return libraryState();});
+ ipcMain.handle('limiar:open-library-folder',async event=>{trusted(event);const dir=defaultFolder();await fs.mkdir(dir,{recursive:true});const error=await shell.openPath(dir);if(error)throw Error(error);return libraryState();});
  ipcMain.handle('limiar:read-range',(event,id,offset,length)=>{trusted(event);return safeReadRange(scan,id,offset,length);});
 }
 function makeWindow(){
@@ -42,7 +52,7 @@ app.whenReady().then(async()=>{
  });
  session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
  session.defaultSession.setPermissionCheckHandler(()=>false);
- try{const c=JSON.parse(await fs.readFile(configPath(),'utf8'));if(typeof c.folder==='string')folder=c.folder;}catch{}
+ try{const c=JSON.parse(await fs.readFile(configPath(),'utf8'));if(typeof c.folder==='string'){folder=c.folder;auto=typeof c.auto==='boolean'?c.auto:false;}}catch{}
  await refresh();registerIPC();makeWindow();
  app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)makeWindow();});
 }).catch(e=>{dialog.showErrorBox('Erro de inicialização',String(e));app.quit();});

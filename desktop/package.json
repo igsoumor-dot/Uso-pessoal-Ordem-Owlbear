@@ -1,7 +1,7 @@
 {
   "name": "arquivo-limiar-desktop",
   "productName": "Arquivo Limiar",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Gerenciador de fichas de RPG e biblioteca pessoal offline",
   "author": "Arquivo Limiar",
   "private": true,

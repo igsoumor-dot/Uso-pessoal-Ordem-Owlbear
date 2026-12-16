@@ -37,4 +37,12 @@ async function safeReadRange(scan,id,offset,length){
    return new Uint8Array(buffer);
  }finally{await handle.close();}
 }
-module.exports={IDS,identifyFile,scanDirectory,publicLibrary,safeReadRange};
+// Only explicit, dedicated library directories; never scan the entire computer.
+async function discoverLibrary(directories){
+ let best=null;
+ for(const dir of [...new Set(directories.filter(Boolean))]){
+   try{const candidate=await scanDirectory(dir);if(candidate.found.size&&(!best||candidate.found.size>best.found.size))best=candidate;}catch{}
+ }
+ return best;
+}
+module.exports={IDS,identifyFile,scanDirectory,publicLibrary,safeReadRange,discoverLibrary};
